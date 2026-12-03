@@ -52,6 +52,8 @@ object Brand {
 data class Palette(
     val dark: Boolean, val page: Color, val card: Color, val sheet: Color, val row: Color, val text: Color, val secondary: Color,
     val tertiary: Color, val hairline: Color, val accent: Color,
+    /** Liquid metal (You › Appearance › Look): the website's BayWay look instead of glass. */
+    val metal: Boolean = false,
 )
 
 private val DarkPalette = Palette(
@@ -63,13 +65,25 @@ private val LightPalette = Palette(
     text = Color(0xFF111416), secondary = Color(0xFF6B7278), tertiary = Color(0xFFA9AFB4), hairline = Color(0x14000000), accent = Color(0xFF007AFF),
 )
 
+// The website's BayWay tokens (index.html, "BayWay look"): graphite and chrome in dark mode, pearl and silver in light
+private val MetalDark = Palette(
+    dark = true, page = Color(0xFF060607), card = Color(0xFF0F1012), sheet = Color(0xFF15161A), row = Color(0xFF0F1012),
+    text = Color(0xFFF3F3F5), secondary = Color(0xFF8B8F98), tertiary = Color(0xFF555861), hairline = Color(0xFF23252A), accent = Color(0xFF6F9BFF),
+    metal = true,
+)
+private val MetalLight = Palette(
+    dark = false, page = Color(0xFFE8E8EB), card = Color(0xFFFAFAFB), sheet = Color(0xFFF1F1F3), row = Color(0xFFFAFAFB),
+    text = Color(0xFF0B0C0F), secondary = Color(0xFF656973), tertiary = Color(0xFFA3A6AD), hairline = Color(0xFFD8D9DE), accent = Color(0xFF1D4ED8),
+    metal = true,
+)
+
 val LocalPalette = staticCompositionLocalOf { DarkPalette }
 val P: Palette @Composable get() = LocalPalette.current
 
 @Composable
-fun SorTheme(appearance: String, content: @Composable () -> Unit) {
+fun SorTheme(appearance: String, look: String = "glass", content: @Composable () -> Unit) {
     val dark = when (appearance) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
-    val p = if (dark) DarkPalette else LightPalette
+    val p = if (look == "metal") (if (dark) MetalDark else MetalLight) else if (dark) DarkPalette else LightPalette
     val scheme = if (dark) darkColorScheme(
         primary = p.accent, onPrimary = Color.White, background = p.page, surface = p.card, surfaceContainer = p.card,
         surfaceContainerHigh = p.sheet, surfaceContainerHighest = p.sheet, surfaceContainerLow = p.card, surfaceContainerLowest = p.page,
@@ -114,12 +128,20 @@ object T {
 fun AppBackground(tint: Color = Brand.blue, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val p = P
     val a = if (p.dark) 0.26f else 0.16f
+    // One Box for both looks, so switching looks keeps every page where it was (scroll, open sheets)
     Box(
         modifier.fillMaxSize().background(p.page).drawBehind {
             val w = size.width; val h = size.height
-            drawRect(Brush.radialGradient(listOf(tint.copy(alpha = a), Color.Transparent), Offset(w * 0.12f, h * 0.06f), w * 0.95f))
-            drawRect(Brush.radialGradient(listOf(Brand.red.copy(alpha = a * 0.8f), Color.Transparent), Offset(w, h * 0.38f), w * 0.85f))
-            drawRect(Brush.radialGradient(listOf(Brand.violet.copy(alpha = a * 0.9f), Color.Transparent), Offset(w * 0.2f, h * 0.92f), max(w, h) * 0.6f))
+            if (p.metal) {
+                // Liquid metal: a soft light falling from the top onto pearl or graphite, nothing else
+                val sheen = if (p.dark) Color(0xFF1D1E23) else Color.White
+                val hh = minOf(h, w * 1.5f)
+                drawRect(Brush.radialGradient(listOf(sheen, sheen.copy(alpha = 0f)), Offset(w / 2, -hh * 0.1f), w * 1.1f))
+            } else {
+                drawRect(Brush.radialGradient(listOf(tint.copy(alpha = a), Color.Transparent), Offset(w * 0.12f, h * 0.06f), w * 0.95f))
+                drawRect(Brush.radialGradient(listOf(Brand.red.copy(alpha = a * 0.8f), Color.Transparent), Offset(w, h * 0.38f), w * 0.85f))
+                drawRect(Brush.radialGradient(listOf(Brand.violet.copy(alpha = a * 0.9f), Color.Transparent), Offset(w * 0.2f, h * 0.92f), max(w, h) * 0.6f))
+            }
         },
         content = content,
     )
@@ -130,8 +152,17 @@ fun AppBackground(tint: Color = Brand.blue, modifier: Modifier = Modifier, conte
 fun Modifier.glass(radius: Dp = 20.dp, tint: Color? = null): Modifier {
     val p = P
     val shape = RoundedCornerShape(radius)
+    // Solid, with a 1px chrome edge, like the website's cards (no colour wash: colour lives in the text and dots)
+    if (p.metal) return this.background(p.card, shape).border(1.dp, chromeEdge(p.dark), shape)
     return this
         .background(p.row, shape)
         .then(if (tint != null) Modifier.background(tint.copy(alpha = if (p.dark) 0.12f else 0.08f), shape) else Modifier)
         .border(1.dp, if (tint != null) tint.copy(alpha = 0.22f) else p.hairline, shape)
+}
+
+/** --chrome-soft: the thin metal edge on cards (the website's BayWay look). */
+fun chromeEdge(dark: Boolean): Brush {
+    val hex = if (dark) listOf(0xFF5E616A, 0xFF26282D, 0xFF6C6F78, 0xFF222428, 0xFF4A4D55) else listOf(0xFFFFFFFF, 0xFFD0D1D7, 0xFFFFFFFF, 0xFFBFC1C8, 0xFFF3F3F5)
+    val stops = listOf(0f, 0.28f, 0.52f, 0.78f, 1f)
+    return Brush.linearGradient(*stops.zip(hex).map { (s, h) -> s to Color(h) }.toTypedArray())
 }

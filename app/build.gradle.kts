@@ -24,7 +24,7 @@ android {
         targetSdk = 37
         // release.sh passes minutes since 1970 so every APK installs over the last one
         versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
-        versionName = "1.0.4"
+        versionName = "1.1"
     }
 
     signingConfigs {

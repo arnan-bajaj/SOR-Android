@@ -59,6 +59,8 @@ data class CalEvent(
     }
 
     companion object {
+        /** For a title alone (Wrapped reads meetings from attendance marks, which keep only the title). */
+        fun isCompetition(title: String) = COMPETITION_RE.containsMatchIn(title)
         private val COMPETITION_RE = Regex(
             "throwdown|classic|showdown|regional|district|championship|\\bchamps\\b|competition|scrimmage|invitational|qualifier|\\bweek 0\\b",
             RegexOption.IGNORE_CASE,

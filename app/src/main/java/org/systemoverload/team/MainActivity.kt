@@ -23,11 +23,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         appearance = model.prefs.getString("appearance", "system") ?: "system"
+        org.systemoverload.team.ui.LookPref.load()
         model.start()
         if (savedInstanceState == null) handle(intent)
         setContent {
-            SorTheme(appearance) {
-                Root(appearance = appearance, setAppearance = { appearance = it; model.prefs.edit().putString("appearance", it).apply() })
+            SorTheme(appearance, org.systemoverload.team.ui.LookPref.current) {
+                androidx.compose.foundation.layout.Box {
+                    Root(appearance = appearance, setAppearance = { appearance = it; model.prefs.edit().putString("appearance", it).apply() })
+                    org.systemoverload.team.ui.LookCurtain()
+                }
             }
         }
     }

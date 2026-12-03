@@ -82,7 +82,7 @@ private fun Header() {
         }
         HelperButton()
         Spacer(Modifier.width(8.dp))
-        Box(Modifier.clip(CircleShape).clickable { nav.select(Tab.You) }.border(1.5.dp, Color.White.copy(alpha = 0.25f), CircleShape)) {
+        Box(Modifier.clip(CircleShape).clickable { nav.select(Tab.You) }.then(if (P.metal) Modifier.metalRing(3.dp) else Modifier.border(1.5.dp, Color.White.copy(alpha = 0.25f), CircleShape))) {
             Avatar(M.profile?.name ?: "", M.authPhoto, 44.dp)
         }
     }
@@ -92,6 +92,13 @@ private fun Header() {
 @Composable
 fun HelperButton() {
     val nav = LocalNav.current
+    if (P.metal) {
+        // Liquid metal: the website's round metal button, a black face in a moving ring
+        Box(Modifier.size(42.dp).clip(CircleShape).clickable { nav.push(Screen.Helper) }.metalCircle(2.5.dp), contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.AutoAwesome, "Helper", Modifier.size(19.dp), tint = MetalText)
+        }
+        return
+    }
     Box(Modifier.size(40.dp).clip(CircleShape).clickable { nav.push(Screen.Helper) }.glass(20.dp, Brand.violet), contentAlignment = Alignment.Center) {
         Icon(Icons.Default.AutoAwesome, "Helper", Modifier.size(19.dp), tint = Brand.violet)
     }
@@ -131,6 +138,7 @@ private fun HereCard(m: CalEvent) {
     val canCheckIn = M.openShifts.any { it.id == m.id }
     val marked = M.myMarks.firstOrNull { it.meetingId == m.id }
     val c = kindColor(m)
+    if (P.metal) { MetalHereCard(m, canCheckIn, marked, c); return }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brand.wash(c)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.size(9.dp).clip(CircleShape).background(Brand.green))
@@ -171,6 +179,58 @@ private fun HereCard(m: CalEvent) {
                 else Icon(Icons.Default.WavingHand, null, Modifier.size(18.dp), tint = Color.White)
                 Spacer(Modifier.width(8.dp))
                 Text("I'm here, open the door", style = T.subStrong, color = Color.White)
+            }
+        }
+    }
+}
+
+/**
+ * The meeting on right now, in Liquid Metal: a solid card with a slow metal edge, "Now" in the accent and a dot in
+ * the meeting's colour. One main action in liquid metal (check in when it's open, otherwise I'm here); the other is
+ * the website's plain pill. Same as the iPhone app's metal card.
+ */
+@Composable
+private fun MetalHereCard(m: CalEvent, canCheckIn: Boolean, marked: Mark?, c: Color) {
+    val nav = LocalNav.current
+    val scope = rememberCoroutineScope()
+    var sending by remember { mutableStateOf(false) }
+    val st = marked?.let { MarkStatus.of(it.status) }
+    val checkInMain = st == null && canCheckIn
+    val shape = RoundedCornerShape(24.dp)
+    Column(Modifier.fillMaxWidth().glass(24.dp).metalEdge(24.dp).clip(shape).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(9.dp).clip(CircleShape).background(c))
+            Text("NOW", style = T.tiny, color = P.accent)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(m.title, style = T.title)
+            Text("${m.whenLabel} · ${m.shortPlace}", style = T.sub, color = P.secondary)
+        }
+        if (st != null) Row(Modifier.metalPlainPill().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Verified, null, Modifier.size(18.dp), tint = P.accent)
+            Spacer(Modifier.width(6.dp))
+            Text("Checked in · ${st.label}", style = T.subStrong)
+        }
+        if (checkInMain) Row(Modifier.fillMaxWidth().height(52.dp).liquidMetalPill().clip(CircleShape).clickable { nav.push(Screen.CheckIn) },
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.QrCodeScanner, null, tint = MetalText)
+            Spacer(Modifier.width(8.dp))
+            Text("Scan to check in", style = T.headline, color = MetalText)
+        }
+        if (M.imHere) Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.WavingHand, null, Modifier.size(16.dp), tint = P.secondary)
+            Spacer(Modifier.width(6.dp))
+            Text("The team knows you're here", style = T.sub, color = P.secondary)
+        } else {
+            val send = { sending = true; scope.launch { M.announceArrival(); sending = false }; Unit }
+            val look = if (checkInMain) Modifier.height(44.dp).metalPlainPill() else Modifier.height(52.dp).liquidMetalPill()
+            val fg = if (checkInMain) P.text else MetalText
+            Row(Modifier.fillMaxWidth().then(look).clip(CircleShape).clickable(enabled = !sending, onClick = send),
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                if (sending) CircularProgressIndicator(Modifier.size(16.dp), color = fg, strokeWidth = 2.dp)
+                else Icon(Icons.Default.WavingHand, null, Modifier.size(18.dp), tint = fg)
+                Spacer(Modifier.width(8.dp))
+                Text("I'm here, open the door", style = T.subStrong, color = fg)
             }
         }
     }

@@ -38,12 +38,14 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var confirmDelete by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var wrappedOpen by remember { mutableStateOf<Season?>(null) }
     LaunchedEffect(Unit) { M.wantReports(); M.wantPresence() }
+    wrappedOpen?.let { WrappedStory(it) { wrappedOpen = null } }
     Page("You", back = false, large = true) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             FormSection {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Avatar(M.profile?.name ?: "", M.authPhoto, 64.dp)
+                    Box(Modifier.metalRing(3.dp)) { Avatar(M.profile?.name ?: "", M.authPhoto, 64.dp) }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(M.profile?.name ?: "", style = T.title3)
                         Text(M.authEmail, style = T.sub, color = P.secondary)
@@ -67,6 +69,14 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
             }
             FormSection("Appearance") {
                 Segmented(listOf("system" to "Match phone", "dark" to "Dark", "light" to "Light"), appearance, Modifier.padding(12.dp)) { setAppearance(it) }
+                Segmented(listOf("glass" to "Glass", "metal" to "Liquid Metal"), LookPref.coming ?: LookPref.current, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { LookPref.change(it) }
+            }
+            if (M.profile?.memberType != "parent") FormSection("Wrapped", "Your season in a few cards, and every badge you've collected.") {
+                NavRow("Badges", Icons.Default.EmojiEvents, Brand.amber) { nav.push(Screen.Badges) }
+                M.wrappedSeasons.forEach { s ->
+                    RowDivider()
+                    NavRow(s.name, Icons.Default.AutoAwesome, Brand.violet, badge = if (M.isSoFar(s)) "So far" to Brand.violet else null) { wrappedOpen = s }
+                }
             }
             FormSection("Team") {
                 NavRow("Team", Icons.Default.Groups, Brand.blue, badge = if (M.isAdmin && M.pendingPeople.isNotEmpty()) "${M.pendingPeople.size} waiting" to Brand.red else null) { nav.push(Screen.Team) }

@@ -52,6 +52,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.math.abs
+import kotlin.math.max
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.border
 
 // Faces
 
@@ -60,14 +63,24 @@ import kotlin.math.abs
 fun Avatar(name: String, photoURL: String, size: Dp = 32.dp) {
     Box(Modifier.size(size).clip(CircleShape), contentAlignment = Alignment.Center) {
         Initials(name, size)
-        if (photoURL.isNotEmpty()) AsyncImage(photoURL, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (photoURL.isNotEmpty()) AsyncImage(sharpPhoto(photoURL, size), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
+}
+
+/** Google serves profile photos at 96 px unless asked; ask for one sharp enough for this size on this screen. */
+@Composable
+private fun sharpPhoto(url: String, size: Dp): String {
+    if (!url.contains("googleusercontent.com")) return url
+    val px = max(96, (size.value * LocalDensity.current.density).toInt())
+    val r = Regex("""=s\d+(-c)?$""")
+    return if (r.containsMatchIn(url)) url.replace(r, "=s$px-c") else if (!url.contains("=")) "$url=s$px-c" else url
 }
 
 @Composable
 private fun Initials(name: String, size: Dp) {
     val letters = name.split(" ").filter { it.isNotEmpty() }.take(2).map { it.first() }.joinToString("").uppercase()
-    val hue = (abs(name.hashCode()) % 360).toFloat()
+    // The same colour for the same name everywhere (and the same as the iPhone app)
+    val hue = name.fold(0) { h, c -> (h * 31 + c.code) % 360 }.toFloat()
     Box(Modifier.fillMaxSize().background(Color.hsv(hue, 0.45f, 0.55f)), contentAlignment = Alignment.Center) {
         Text(letters, color = Color.White, fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.SemiBold)
     }
@@ -129,6 +142,14 @@ fun SkeletonRows(count: Int = 4, height: Dp = 64.dp) {
 /** A small coloured square with a symbol (list rows, stat tiles). */
 @Composable
 fun IconTile(icon: ImageVector, color: Color, size: Dp = 32.dp) {
+    if (P.metal) {
+        // Liquid metal: a graphite chip with a chrome edge, the colour only in the symbol (like the website's icons)
+        val shape = RoundedCornerShape(size * 0.28f)
+        Box(Modifier.size(size).clip(shape).background(if (P.dark) Color(0xFF1C1D22) else Color(0xFFE5E5E9)).border(1.dp, chromeEdge(P.dark), shape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(size * 0.52f), tint = color)
+        }
+        return
+    }
     Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.28f)).background(Brand.wash(color)), contentAlignment = Alignment.Center) {
         Icon(icon, null, Modifier.size(size * 0.52f), tint = Color.White)
     }
@@ -143,7 +164,8 @@ fun StatTile(value: String, label: String, icon: ImageVector, color: Color, modi
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(icon, null, Modifier.size(17.dp), tint = color)
-        Text(value, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        if (P.metal) Text(value, fontSize = 28.sp, fontWeight = FontWeight.Black, modifier = Modifier.metalText())
+        else Text(value, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Text(label, style = T.caption.copy(fontWeight = FontWeight.Medium), color = P.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

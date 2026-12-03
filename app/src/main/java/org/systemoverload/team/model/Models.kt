@@ -160,9 +160,9 @@ fun hexColor(hex: String): Color? {
 
 data class Signup(
     val id: String, val meetingId: String, val uid: String, val name: String, val kind: String,
-    val femaleAdult: Boolean, val leader: Boolean, val rosterId: String,
+    val femaleAdult: Boolean, val leader: Boolean, val rosterId: String, val date: String = "",
 ) {
-    constructor(id: String, d: Doc) : this(id, d.str("meetingId"), d.str("uid"), d.str("name"), d.str("kind"), d.bool("femaleAdult"), d.bool("leader"), d.str("rosterId"))
+    constructor(id: String, d: Doc) : this(id, d.str("meetingId"), d.str("uid"), d.str("name"), d.str("kind"), d.bool("femaleAdult"), d.bool("leader"), d.str("rosterId"), d.str("date"))
     val isAdult: Boolean get() = kind == "parent" || kind == "mentor"
 }
 

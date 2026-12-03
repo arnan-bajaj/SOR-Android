@@ -198,6 +198,7 @@ fun ScreenContent(s: Screen) {
         Screen.Blocked -> BlockedPeopleScreen()
         Screen.RequireUpdate -> RequireUpdateScreen()
         Screen.Online -> OnlineNowScreen()
+        Screen.Badges -> BadgesScreen()
         Screen.Helper -> HelperScreen()
         Screen.CheckIn -> CheckInScreen()
         is Screen.NewTask -> { val nav = LocalNav.current; NewTaskScreen(s.subteamId, s.columnId, onDone = { nav.pop() }) }
@@ -231,6 +232,7 @@ private fun nativeFor(path: String): Screen? {
         p == "team" -> Screen.Team
         p == "attendance" && M.isLead -> Screen.Attendance
         p == "reports" -> Screen.Reports
+        p == "badges" -> Screen.Badges
         p.startsWith("actions") -> Screen.ActionItems(track = Track.of(p.removePrefix("actions").trim('/')) ?: Track.board)
         p == "boardroom" || p == "board-room" -> if (M.canSeeBoardRoom) Screen.BoardRoom else null
         else -> null
