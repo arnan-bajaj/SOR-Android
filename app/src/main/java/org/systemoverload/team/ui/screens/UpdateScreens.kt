@@ -33,7 +33,7 @@ fun UpdateRequiredScreen() {
             Text(r.message.ifEmpty { "Please update the SOR Team Board to keep using it." }, style = T.body, color = P.secondary, textAlign = TextAlign.Center)
             Text("You have ${M.version}. You need ${r.minAndroid} or newer.", style = T.caption, color = P.secondary)
             Button(onClick = {
-                val uri = runCatching { Uri.parse(r.androidUrl.ifEmpty { AppModel.SITE }) }.getOrNull() ?: Uri.parse(AppModel.SITE)
+                val uri = runCatching { Uri.parse(r.androidUrl.ifEmpty { APK_URL }) }.getOrNull() ?: Uri.parse(AppModel.SITE)
                 ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }) { Text("Update") }
             if (M.isOwner) {
@@ -52,8 +52,8 @@ fun RequireUpdateScreen() {
     var ios by remember { mutableStateOf(r.minIos.ifEmpty { M.version }) }
     var android by remember { mutableStateOf(r.minAndroid.ifEmpty { M.version }) }
     var message by remember { mutableStateOf(r.message) }
-    var iosUrl by remember { mutableStateOf(r.iosUrl.ifEmpty { AppModel.SITE }) }
-    var androidUrl by remember { mutableStateOf(r.androidUrl.ifEmpty { AppModel.SITE }) }
+    var iosUrl by remember { mutableStateOf(r.iosUrl.ifEmpty { APP_STORE_URL }) }
+    var androidUrl by remember { mutableStateOf(r.androidUrl.ifEmpty { APK_URL }) }
     var busy by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     fun ok(s: String) = s.trim().isNotEmpty() && s.trim().split(".").all { it.toIntOrNull() != null }

@@ -22,6 +22,10 @@ fun versionIsOlder(a: String, than: String): Boolean {
     return false
 }
 
+/** Where the Update button goes unless an owner types another link. */
+const val APP_STORE_URL = "https://apps.apple.com/app/id6838974108"
+const val APK_URL = "https://github.com/arnan-bajaj/SOR-Android/releases/latest/download/sor-team.apk"
+
 private val OWNER_EMAILS = listOf("rishik.kasula42@gmail.com", "arnanbajaj@gmail.com")
 
 /** Must match isAutoAdmin()'s owner list in firestore.rules. */
