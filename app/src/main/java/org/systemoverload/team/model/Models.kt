@@ -170,9 +170,10 @@ data class Signup(
 data class Mark(
     val id: String, val meetingId: String, val date: String, val title: String, val online: Boolean,
     val status: String, val uid: String, val rosterId: String, val name: String, val kind: String,
+    val source: String = "", val at: Double = 0.0,
 ) {
     constructor(id: String, d: Doc) : this(id, d.str("meetingId"), d.str("date"), d.str("title"), d.bool("online"), d.str("status"),
-        d.str("uid"), d.str("rosterId"), d.str("name"), d.str("kind"))
+        d.str("uid"), d.str("rosterId"), d.str("name"), d.str("kind"), d.str("source"), d.num("at"))
 }
 
 /** STATUSES in mod-shifts, in the sheet's order. */

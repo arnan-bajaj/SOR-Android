@@ -27,6 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.systemoverload.team.R
+import kotlinx.coroutines.delay
 import org.systemoverload.team.data.AppLink
 import org.systemoverload.team.data.AppModel
 import org.systemoverload.team.data.notificationsPermissionNeeded
@@ -88,13 +89,24 @@ private fun MainTabs(appearance: String, setAppearance: (String) -> Unit) {
         if (link == null) return@LaunchedEffect
         M.openLink = null
         if (nav.tab == Tab.Create) nav.tab = nav.lastTab
+        if (link is AppLink.Web) {
+            val land = tabFor(link.path)
+            if (land != null) {
+                nav.stacks.getValue(land.first).clear()
+                if (land.second != null) M.requestedMeetingsPage = land.second
+                nav.select(land.first)
+                return@LaunchedEffect
+            }
+        }
+        // A meeting from a notification: the calendar may still be loading
+        if (link is AppLink.Meeting) { var waited = 0; while (!M.demo && waited < 60 && M.events.none { it.id == link.id }) { delay(250); waited++ } }
         nav.push(when (link) {
             is AppLink.Task -> Screen.Task(link.id)
             is AppLink.Action -> {
                 val a = M.actionItems.firstOrNull { it.id == link.id } ?: M.privateActionItems.firstOrNull { it.id == link.id }
                 if (a != null) Screen.ActionItem(a.id, a.confidential) else Screen.ActionItems()
             }
-            is AppLink.Meeting -> if (M.events.any { it.id == link.id }) Screen.Meeting(link.id) else Screen.Web("Signups", "signups/${link.id}")
+            is AppLink.Meeting -> Screen.Meeting(link.id)
             is AppLink.Web -> nativeFor(link.path) ?: Screen.Web("Team Board", link.path)
         })
     }
@@ -174,6 +186,7 @@ fun ScreenContent(s: Screen) {
         is Screen.Meeting -> MeetingDetailScreen(s.eventId)
         is Screen.Agenda -> AgendaDetailScreen(s.id)
         is Screen.AgendaDoc -> AgendaDocScreen(s.id, s.board)
+        Screen.Attendance -> TakeAttendanceScreen()
         Screen.Team -> TeamScreen()
         Screen.BoardRoom -> BoardRoomScreen()
         Screen.Analytics -> AnalyticsScreen()
@@ -191,6 +204,18 @@ fun ScreenContent(s: Screen) {
     }
 }
 
+/** Website paths that are a tab (or a page of Meetings) in the app. */
+private fun tabFor(path: String): Pair<Tab, String?>? = when (path.trim('/').substringBefore('/')) {
+    "", "home" -> Tab.Home to null
+    "tasks" -> Tab.Tasks to null
+    "meetings", "calendar" -> Tab.Meetings to "calendar"
+    "signups" -> Tab.Meetings to "signups"
+    "agendas" -> Tab.Meetings to "agendas"
+    "attendance" -> if (M.isLead) null else Tab.Meetings to "attendance"
+    "you", "settings", "notifications" -> Tab.You to null
+    else -> null
+}
+
 /** Website paths the app has its own page for (open_page from the helper, links to the website). */
 private fun nativeFor(path: String): Screen? {
     val p = path.trim('/')
@@ -201,6 +226,8 @@ private fun nativeFor(path: String): Screen? {
         p == "archive" -> Screen.Archive
         p == "analytics" -> Screen.Analytics
         p == "team" -> Screen.Team
+        p == "attendance" && M.isLead -> Screen.Attendance
+        p == "reports" -> Screen.Reports
         p.startsWith("actions") -> Screen.ActionItems(track = Track.of(p.removePrefix("actions").trim('/')) ?: Track.board)
         p == "boardroom" || p == "board-room" -> if (M.canSeeBoardRoom) Screen.BoardRoom else null
         else -> null

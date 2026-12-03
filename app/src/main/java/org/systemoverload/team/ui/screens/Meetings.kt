@@ -62,6 +62,7 @@ import java.util.Locale
 @Composable
 fun MeetingsScreen() {
     var page by rememberSaveable { mutableStateOf("calendar") }
+    LaunchedEffect(M.requestedMeetingsPage) { M.requestedMeetingsPage?.let { page = it; M.requestedMeetingsPage = null } }
     Page("Meetings", back = false, large = true) {
         Segmented(listOf("calendar" to "Calendar", "signups" to "Signups", "attendance" to "Attendance", "agendas" to "Agendas"), page,
             Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) { page = it }
@@ -248,7 +249,7 @@ private fun AttendancePage() {
         if (M.isLead) item {
             CardBox {
                 Text("For leads", style = T.headline)
-                Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Web("Take Attendance", "attendance")) }, verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Attendance) }, verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.AutoMirrored.Filled.ListAlt, null, tint = P.accent); Spacer(Modifier.width(10.dp))
                     Text("Take attendance, students grid and roster", color = P.accent)
                 }

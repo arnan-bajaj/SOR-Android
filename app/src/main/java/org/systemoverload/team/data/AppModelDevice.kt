@@ -74,7 +74,7 @@ fun AppModel.open(uri: Uri) {
 
 fun AppModel.open(path: String) {
     val parts = path.split("/").filter { it.isNotEmpty() }
-    val first = parts.firstOrNull() ?: return
+    val first = parts.firstOrNull() ?: run { openLink = AppLink.Web(""); return }
     val arg = parts.getOrNull(1)?.let { Uri.decode(it) } ?: ""
     when {
         first == "task" && arg.isNotEmpty() -> openLink = AppLink.Task(arg)
@@ -104,7 +104,7 @@ suspend fun AppModel.checkIn(raw: String): Boolean {
     val code = raw.filter { it.isDigit() }
     if (code.length != 4) { toast = "That isn't a check-in code."; return false }
     // Opened from a QR code at launch: wait for the calendar and your marks to arrive first
-    repeat(60) { if (demo || ("calendar" in loaded && "attendance" in loaded)) return@repeat; delay(250) }
+    var waited = 0; while (!demo && waited < 60 && !("calendar" in loaded && "attendance" in loaded)) { delay(250); waited++ }
     val list = openShifts
     if (list.isEmpty()) {
         val already = myMarks.any { m -> events.any { it.id == m.meetingId && it.dayKey == Day.iso() } }

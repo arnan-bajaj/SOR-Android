@@ -97,6 +97,8 @@ class AppModel(val context: Context) {
     /** Your users/{uid} document as stored (push settings live in it). */
     var profileDoc by mutableStateOf<Doc>(emptyMap())
     var openLink by mutableStateOf<AppLink?>(null)
+    /** Set by a tapped notification or link to land on a Meetings page (Calendar, Signups, Attendance, Agendas). */
+    var requestedMeetingsPage by mutableStateOf<String?>(null)
     var showHelper by mutableStateOf(false)
     var pushAllowed by mutableStateOf(true)
     var pushToken: String? = null

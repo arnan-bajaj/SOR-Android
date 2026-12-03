@@ -25,6 +25,7 @@ sealed class Screen {
     data class Meeting(val eventId: String) : Screen()
     data class Agenda(val id: String) : Screen()
     data class AgendaDoc(val id: String, val board: Boolean) : Screen()
+    data object Attendance : Screen()
     data object Team : Screen()
     data object BoardRoom : Screen()
     data object Analytics : Screen()
