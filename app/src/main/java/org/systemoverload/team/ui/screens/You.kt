@@ -75,6 +75,7 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
                 RowDivider(); NavRow("Archive", Icons.Default.Archive, Brand.gray) { nav.push(Screen.Archive) }
                 if (M.isHelperReviewer) { RowDivider(); NavRow("Helper chats", Icons.Default.AutoAwesome, Brand.violet) { nav.push(Screen.HelperChats) } }
                 if (M.isAdmin) { RowDivider(); NavRow("Reports", Icons.Default.Report, Brand.orange, badge = if (M.openReports.isNotEmpty()) "${M.openReports.size} open" to Brand.orange else null) { nav.push(Screen.Reports) } }
+                if (M.isOwner) { RowDivider(); NavRow("Require an update", Icons.Default.SystemUpdate, Brand.violet) { nav.push(Screen.RequireUpdate) } }
                 if (M.isLead) { RowDivider(); NavRow("Signup records", Icons.Default.Description, Brand.amber) { nav.push(Screen.SignupRecords) } }
             }
             FormSection("Safety", "Long-press a comment, photo or message to report it or block its author. The Board reviews every report.") {

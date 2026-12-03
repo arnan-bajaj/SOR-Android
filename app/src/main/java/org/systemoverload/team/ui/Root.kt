@@ -30,6 +30,7 @@ import org.systemoverload.team.R
 import kotlinx.coroutines.delay
 import org.systemoverload.team.data.AppLink
 import org.systemoverload.team.data.AppModel
+import org.systemoverload.team.data.updateRequired
 import org.systemoverload.team.data.notificationsPermissionNeeded
 import org.systemoverload.team.data.setUpPush
 import org.systemoverload.team.model.Track
@@ -44,7 +45,7 @@ fun Root(appearance: String, setAppearance: (String) -> Unit) {
             AppModel.Phase.SignedOut -> SignInScreen()
             AppModel.Phase.Onboarding -> OnboardingScreen()
             AppModel.Phase.Pending -> PendingScreen()
-            AppModel.Phase.Ready -> MainTabs(appearance, setAppearance)
+            AppModel.Phase.Ready -> if (M.updateRequired) UpdateRequiredScreen() else MainTabs(appearance, setAppearance)
             is AppModel.Phase.Failed -> Message("Something went wrong", ph.message, "Sign out") { M.signOut() }
         }
         ToastHost(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 90.dp))
@@ -195,6 +196,7 @@ fun ScreenContent(s: Screen) {
         Screen.Notifications -> NotificationSettingsScreen()
         Screen.Reports -> ReportsScreen()
         Screen.Blocked -> BlockedPeopleScreen()
+        Screen.RequireUpdate -> RequireUpdateScreen()
         Screen.Helper -> HelperScreen()
         Screen.CheckIn -> CheckInScreen()
         is Screen.NewTask -> { val nav = LocalNav.current; NewTaskScreen(s.subteamId, s.columnId, onDone = { nav.pop() }) }
