@@ -17,9 +17,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import kotlinx.coroutines.launch
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
-import org.systemoverload.team.model.Day
+import org.systemoverload.team.model.*
 import org.systemoverload.team.data.*
 import org.systemoverload.team.ui.*
 
@@ -104,34 +106,78 @@ fun RequireUpdateScreen() {
     )
 }
 
-/** You › Who's Online (the two owners only): who has the app open right now, and who was here recently. */
+/** You › Who's Online (the two owners only): who has the app open now, who was here and when, which phone, and who hasn't got it. */
 @Composable
 fun OnlineNowScreen() {
     LaunchedEffect(Unit) { M.wantPresence() }
     var now by remember { mutableStateOf(System.currentTimeMillis().toDouble()) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(20_000); now = System.currentTimeMillis().toDouble() } }
-    val on = M.presence.filter { it.isOnNow(now) }
-    val recent = M.presence.filter { !it.isOnNow(now) && now - it.lastSeen < 24 * 3_600_000 }
+    var open by remember { mutableStateOf<String?>(null) }
+    val all = M.presence
+    val on = all.filter { it.isOnNow(now) }
+    val earlier = all.filter { !it.isOnNow(now) }
+    val seen = all.map { it.id }.toSet()
+    val missing = M.users.filter { it.role.rank >= Role.viewer.rank && it.id !in seen }.sortedBy { it.name }
+    val today = Day.iso()
+    val detail = open?.let { id -> all.firstOrNull { it.id == id } }
+    if (detail != null) { BackHandler { open = null }; PresenceDetail(detail, now) { open = null }; return }
+
     @Composable fun PresenceRow(p: PresenceEntry, live: Boolean) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().clickable { open = p.id }.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(9.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (live) Brand.green else P.secondary.copy(alpha = 0.4f)))
             Column(Modifier.weight(1f)) {
                 Text(p.name.ifEmpty { "Someone" }, style = T.body)
-                Text("${if (p.platform == "ios") "iPhone" else "Android"} ${p.version}", style = T.caption, color = P.secondary)
+                Text("${p.platformLabel} ${p.version}", style = T.caption, color = P.secondary)
             }
             if (!live) Text(Day.relative(p.lastSeen), style = T.caption, color = P.secondary)
         }
     }
     Page("Who's Online") {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) {
+            FormSection("Summary") {
+                ValueRow("On now", "${on.size}"); RowDivider()
+                ValueRow("Opened today", "${all.count { (it.days[today] ?: 0) > 0 }}"); RowDivider()
+                ValueRow("Have the app", "${all.size}"); RowDivider()
+                ValueRow("iPhone / Android", "${all.count { it.platform == "ios" }} / ${all.count { it.platform != "ios" }}"); RowDivider()
+                ValueRow("Notifications on", "${all.count { it.push }}"); RowDivider()
+                ValueRow("Not seen yet", "${missing.size}")
+            }
             FormSection("On Now (${on.size})") {
                 if ("presence" !in M.loaded) SkeletonRows(3)
                 else if (on.isEmpty()) Text("Nobody right now.", style = T.body, color = P.secondary, modifier = Modifier.padding(14.dp))
                 on.forEachIndexed { i, p -> if (i > 0) RowDivider(); PresenceRow(p, true) }
             }
-            if (recent.isNotEmpty()) FormSection("Earlier Today") { recent.forEachIndexed { i, p -> if (i > 0) RowDivider(); PresenceRow(p, false) } }
-            Text("Counts people whose app is open and in front. Phones report once a minute. Builds before 1.0.3 don't report, so those people never appear.",
-                style = T.caption, color = P.secondary, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            if (earlier.isNotEmpty()) FormSection("Last Online") { earlier.forEachIndexed { i, p -> if (i > 0) RowDivider(); PresenceRow(p, false) } }
+            if (missing.isNotEmpty()) FormSection("Haven't Opened This Version (${missing.size})",
+                "Approved people with no activity from the app. They may not have it installed, or may be on a build before 1.0.3, which doesn't report.") {
+                missing.forEachIndexed { i, p -> if (i > 0) RowDivider(); Text(p.name, style = T.body, color = P.secondary, modifier = Modifier.fillMaxWidth().padding(14.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PresenceDetail(p: PresenceEntry, now: Double, back: () -> Unit) {
+    val recent = (0 until 14).map { i -> val d = Day.iso(java.time.LocalDate.now().minusDays(i.toLong())); d to (p.days[d] ?: 0) }
+    Page(p.name) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) {
+            FormSection {
+                ValueRow("Status", if (p.isOnNow(now)) "Online now" else "Offline"); RowDivider()
+                ValueRow("Last seen", java.text.SimpleDateFormat("MMM d, h:mm a", java.util.Locale.getDefault()).format(java.util.Date(p.lastSeen.toLong()))); RowDivider()
+                ValueRow("Platform", p.platformLabel); RowDivider()
+                ValueRow("App version", if (p.build.isEmpty()) p.version else "${p.version} (${p.build})"); RowDivider()
+                ValueRow("Device", p.device.ifEmpty { "—" }); RowDivider()
+                ValueRow("System", p.os.ifEmpty { "—" }); RowDivider()
+                ValueRow("Notifications", if (p.push) "On" else "Off")
+            }
+            FormSection("Activity") {
+                ValueRow("Times opened", "${p.opens}"); RowDivider()
+                ValueRow("Days active", "${p.daysActive}"); RowDivider()
+                ValueRow("Total time", "${p.totalMinutes / 60} h ${p.totalMinutes % 60} min")
+            }
+            FormSection("Last 14 Days (minutes open)") {
+                recent.forEachIndexed { i, (d, m) -> if (i > 0) RowDivider(); ValueRow(d, if (m == 0) "—" else "$m") }
+            }
         }
     }
 }
