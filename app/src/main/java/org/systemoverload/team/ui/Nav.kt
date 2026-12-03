@@ -35,6 +35,7 @@ sealed class Screen {
     data object Reports : Screen()
     data object Blocked : Screen()
     data object RequireUpdate : Screen()
+    data object Online : Screen()
     data object Helper : Screen()
     data object CheckIn : Screen()
     data class NewTask(val subteamId: String? = null, val columnId: String? = null) : Screen()

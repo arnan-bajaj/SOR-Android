@@ -197,6 +197,7 @@ fun ScreenContent(s: Screen) {
         Screen.Reports -> ReportsScreen()
         Screen.Blocked -> BlockedPeopleScreen()
         Screen.RequireUpdate -> RequireUpdateScreen()
+        Screen.Online -> OnlineNowScreen()
         Screen.Helper -> HelperScreen()
         Screen.CheckIn -> CheckInScreen()
         is Screen.NewTask -> { val nav = LocalNav.current; NewTaskScreen(s.subteamId, s.columnId, onDone = { nav.pop() }) }

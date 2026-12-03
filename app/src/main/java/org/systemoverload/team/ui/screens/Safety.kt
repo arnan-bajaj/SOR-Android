@@ -97,7 +97,7 @@ fun ReportSheet(target: ReportTarget, onDismiss: () -> Unit) {
 /** You › Blocked people. */
 @Composable
 fun BlockedPeopleScreen() {
-    Page("Blocked people") {
+    Page("Blocked People") {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (M.blockedUids.isEmpty()) item { EmptyNote("You haven't blocked anyone. Long-press someone's comment, photo or message to report or block them.") }
             items(M.blockedUids.sorted()) { id ->

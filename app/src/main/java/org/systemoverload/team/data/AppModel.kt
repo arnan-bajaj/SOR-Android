@@ -115,6 +115,7 @@ class AppModel(val context: Context) {
     var teamReminders by mutableStateOf(listOf<TeamReminder>())
     /** reports/{id}: admins only */
     var reports by mutableStateOf(listOf<Report>())
+    var presence by mutableStateOf(listOf<PresenceEntry>())
     /** People you've blocked, on this phone */
     var blockedUids by mutableStateOf(setOf<String>())
     /** Subteam documents as stored (for fields the app rarely needs, like slackChannel) */
@@ -316,6 +317,7 @@ class AppModel(val context: Context) {
     fun signOut() {
         if (demo) { leaveDemo(); return }
         scope.launch {
+            setPresence(false)
             forgetPushToken() // while still signed in, so the rules allow it
             runCatching { CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest()) }
             FirebaseAuth.getInstance().signOut()

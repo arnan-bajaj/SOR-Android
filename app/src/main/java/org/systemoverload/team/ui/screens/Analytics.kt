@@ -186,7 +186,7 @@ fun HelperChatsScreen() {
     val scope = rememberCoroutineScope()
     suspend fun load() { try { rows = M.helperLogs(limit) } catch (e: Exception) { failed = "Couldn't load the chats: ${AppModel.friendly(e)}" } }
     LaunchedEffect(limit) { load() }
-    Page("Helper chats", tint = Brand.violet) {
+    Page("Helper Chats", tint = Brand.violet) {
         SearchField(query, { query = it }, Modifier.padding(horizontal = 16.dp), "Search by name or words")
         val r = rows
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -248,7 +248,7 @@ fun SignupRecordsScreen() {
             busy = ""
         }
     }
-    Page("Signup records") {
+    Page("Signup Records") {
         FormSection(footer = "Plain text files. They name students, so keep them off shared drives and out of Slack.") {
             RecordRow("Slack log", "Every message in #meeting-signups and every signup the bot made", Icons.AutoMirrored.Filled.Chat, Brand.blue, busy == "log", busy.isEmpty()) { get("log") }
             RowDivider()

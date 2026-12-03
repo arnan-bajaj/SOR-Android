@@ -38,7 +38,7 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var confirmDelete by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { M.wantReports() }
+    LaunchedEffect(Unit) { M.wantReports(); M.wantPresence() }
     Page("You", back = false, large = true) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             FormSection {
@@ -61,7 +61,7 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
                 }
             }
             FormSection {
-                NavRow("Ask the helper", Icons.Default.AutoAwesome, Brand.violet) { nav.push(Screen.Helper) }
+                NavRow("Ask the Helper", Icons.Default.AutoAwesome, Brand.violet) { nav.push(Screen.Helper) }
                 RowDivider()
                 NavRow("Notifications", Icons.Default.NotificationsActive, Brand.red) { nav.push(Screen.Notifications) }
             }
@@ -73,29 +73,30 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
                 if (M.canSeeBoardRoom) { RowDivider(); NavRow("Board Room", Icons.Default.Lock, Brand.red) { nav.push(Screen.BoardRoom) } }
                 RowDivider(); NavRow("Analytics", Icons.Default.BarChart, Brand.teal) { nav.push(Screen.Analytics) }
                 RowDivider(); NavRow("Archive", Icons.Default.Archive, Brand.gray) { nav.push(Screen.Archive) }
-                if (M.isHelperReviewer) { RowDivider(); NavRow("Helper chats", Icons.Default.AutoAwesome, Brand.violet) { nav.push(Screen.HelperChats) } }
+                if (M.isHelperReviewer) { RowDivider(); NavRow("Helper Chats", Icons.Default.AutoAwesome, Brand.violet) { nav.push(Screen.HelperChats) } }
                 if (M.isAdmin) { RowDivider(); NavRow("Reports", Icons.Default.Report, Brand.orange, badge = if (M.openReports.isNotEmpty()) "${M.openReports.size} open" to Brand.orange else null) { nav.push(Screen.Reports) } }
-                if (M.isOwner) { RowDivider(); NavRow("Require an update", Icons.Default.SystemUpdate, Brand.violet) { nav.push(Screen.RequireUpdate) } }
-                if (M.isLead) { RowDivider(); NavRow("Signup records", Icons.Default.Description, Brand.amber) { nav.push(Screen.SignupRecords) } }
+                if (M.isOwner) { RowDivider(); NavRow("Who's Online", Icons.Default.Sensors, Brand.green, badge = "${M.presence.count { it.isOnNow(System.currentTimeMillis().toDouble()) }} now" to Brand.green) { nav.push(Screen.Online) } }
+                if (M.isOwner) { RowDivider(); NavRow("Require an Update", Icons.Default.SystemUpdate, Brand.violet) { nav.push(Screen.RequireUpdate) } }
+                if (M.isLead) { RowDivider(); NavRow("Signup Records", Icons.Default.Description, Brand.amber) { nav.push(Screen.SignupRecords) } }
             }
             FormSection("Safety", "Long-press a comment, photo or message to report it or block its author. The Board reviews every report.") {
-                NavRow("Blocked people", Icons.Default.Block, Brand.gray) { nav.push(Screen.Blocked) }
+                NavRow("Blocked People", Icons.Default.Block, Brand.gray) { nav.push(Screen.Blocked) }
             }
             FormSection("About") {
                 NavRow("Privacy Policy", Icons.Default.PrivacyTip, Brand.blue) { openInCustomTab(context, "${AppModel.SITE}/privacy") }
                 RowDivider()
-                NavRow("Help and support", Icons.AutoMirrored.Filled.HelpOutline, Brand.teal) { openInCustomTab(context, "${AppModel.SITE}/support") }
+                NavRow("Help and Support", Icons.AutoMirrored.Filled.HelpOutline, Brand.teal) { openInCustomTab(context, "${AppModel.SITE}/support") }
                 RowDivider()
                 ValueRow("Version", M.version)
             }
             FormSection(footer = "Deleting removes your profile, your private answers and your sign-in. Tasks, comments and attendance you were part of stay with the team's records.") {
                 FormRow(onClick = { WidgetSnapshot.clear(context); M.signOut() }) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, null, tint = P.accent); Text(if (M.demo) "Leave the demo" else "Sign out", color = P.accent)
+                    Icon(Icons.AutoMirrored.Filled.Logout, null, tint = P.accent); Text(if (M.demo) "Leave the Demo" else "Sign Out", color = P.accent)
                 }
                 if (!M.demo) {
                     RowDivider()
                     FormRow(onClick = { confirmDelete = true }, enabled = !deleting) {
-                        Icon(Icons.Default.DeleteForever, null, tint = Brand.red); Text("Delete my account", color = Brand.red, modifier = Modifier.weight(1f))
+                        Icon(Icons.Default.DeleteForever, null, tint = Brand.red); Text("Delete My Account", color = Brand.red, modifier = Modifier.weight(1f))
                         if (deleting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     }
                 }
@@ -104,7 +105,7 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
     }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
-        title = { Text("Delete your account?") },
+        title = { Text("Delete Your Account?") },
         text = { Text("Google will ask you to sign in once more to confirm. You can join again later, but a Board member will need to approve you again.") },
         confirmButton = {
             TextButton(onClick = {
@@ -115,7 +116,7 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
                     try { M.deleteAccount(a); WidgetSnapshot.clear(context) } catch (e: Exception) { M.toast = "Couldn't delete your account: ${AppModel.friendly(e)}" }
                     deleting = false
                 }
-            }) { Text("Delete my account", color = Brand.red) }
+            }) { Text("Delete My Account", color = Brand.red) }
         },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
     )
