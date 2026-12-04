@@ -1,9 +1,11 @@
 package org.systemoverload.team.data
 
 import androidx.compose.ui.graphics.Color
-import kotlinx.coroutines.async
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import org.systemoverload.team.model.*
 import java.time.Instant
 import java.time.LocalDate
@@ -151,6 +153,45 @@ data class BadgeProgress(val badge: Badge, val by: List<EarnedBadge>) {
 /** Each season's numbers, remembered for this visit. The open season's are read again after 5 minutes. */
 private val wrappedCache = mutableMapOf<String, Pair<Long, WrappedStats>>()
 
+/** The team's attendance, roster and your signups, from seasonCache/attendance: one document the server makes once a day
+ *  (site-server/lib/season-cache.mjs), so Wrapped and Badges cost one read instead of the whole attendance collection. */
+class TeamAttendance(val marks: List<Mark>, val roster: List<RosterPerson>, val signups: List<Signup>)
+
+/** Today's copy: the day and account it was read for. */
+private var teamCache: Pair<String, TeamAttendance>? = null
+
+fun unpackAttendance(json: String, uid: String): TeamAttendance {
+    val d = JSONObject(json)
+    val meetings = d.getJSONArray("meetings"); val people = d.getJSONArray("people")
+    val statuses = d.getJSONArray("statuses"); val packed = d.getJSONArray("marks")
+    fun meeting(i: Int): Map<String, Any> = meetings.getJSONArray(i).let {
+        mapOf("meetingId" to it.getString(0), "date" to it.getString(1), "title" to it.getString(2), "online" to (it.getInt(3) == 1))
+    }
+    val marks = (0 until packed.length()).map { i ->
+        val m = packed.getJSONArray(i); val who = people.getJSONArray(m.getInt(1))
+        Mark("$i", meeting(m.getInt(0)) + mapOf("uid" to who.getString(0), "rosterId" to who.getString(1), "status" to statuses.getString(m.getInt(2))))
+    }
+    val list = d.getJSONArray("roster")
+    val roster = (0 until list.length()).map { i ->
+        val r = list.getJSONObject(i); val a = r.getJSONArray("aliases")
+        RosterPerson(r.getString("id"), mapOf("name" to r.getString("name"), "kind" to r.getString("kind"), "uid" to r.getString("uid"),
+            "aliases" to (0 until a.length()).map { a.getString(it) }))
+    }
+    val mine = d.getJSONObject("signups").optJSONArray(uid)
+    val signups = (0 until (mine?.length() ?: 0)).map { i -> Signup("$i", meeting(mine!!.getInt(i)) + ("uid" to uid)) }
+    return TeamAttendance(marks, roster, signups)
+}
+
+private suspend fun AppModel.teamAttendance(): TeamAttendance? {
+    val key = "${Day.iso()} $uid"
+    teamCache?.let { if (it.first == key) return it.second }
+    val me = uid
+    return runCatching {
+        val json = db.document("seasonCache/attendance").get().await().getString("json")!!
+        withContext(Dispatchers.Default) { unpackAttendance(json, me) }
+    }.getOrNull()?.also { teamCache = key to it }
+}
+
 /** seasonFrom in mod-state for any season: the team's switch day if it opened this one early. */
 fun AppModel.seasonFrom(s: Season): String {
     val team = settings["season"]
@@ -216,7 +257,7 @@ fun scoreOfStatuses(marks: Map<String, String>, shifts: List<Shift>): Score {
     return out
 }
 
-/** gather() in mod-wrapped. Past seasons' attendance isn't kept loaded, so it's read once here, with your signups. */
+/** gather() in mod-wrapped. */
 private suspend fun AppModel.gatherWrapped(season: Season): WrappedStats = coroutineScope {
     val me = uid
     val live = season.id == currentSeason.id
@@ -231,15 +272,10 @@ private suspend fun AppModel.gatherWrapped(season: Season): WrappedStats = corou
         marks = teamMarks
         mySignups = signups.filter { it.uid == me }
     } else {
-        val base = db.collection("attendance").whereGreaterThanOrEqualTo("date", from)
-        val q = if (live) base else base.whereLessThanOrEqualTo("date", season.end)
-        val m = async { runCatching { q.get().await().documents.map { Mark(it.id, it.data ?: emptyMap()) } }.getOrNull() }
-        val r = async { if ("roster" in loaded) null else runCatching { db.collection("roster").get().await().documents.map { RosterPerson(it.id, it.data ?: emptyMap()) } }.getOrNull() }
-        val s = async { runCatching { db.collection("signups").whereEqualTo("uid", me).get().await().documents.map { Signup(it.id, it.data ?: emptyMap()) } }.getOrNull() }
-        // Marks you can't read for others still include your own
-        marks = m.await() ?: myMarks.ifEmpty { null }
-        r.await()?.let { people = it }
-        mySignups = s.await() ?: signups.filter { it.uid == me }
+        val team = teamAttendance()
+        marks = team?.marks ?: myMarks.ifEmpty { null } // not made yet: just your own
+        team?.let { people = it.roster }
+        mySignups = team?.signups ?: signups.filter { it.uid == me }
     }
     val name = profile?.name ?: authName
     val mine = people.firstOrNull { it.uid == me } ?: people.firstOrNull { r ->
