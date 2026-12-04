@@ -116,6 +116,7 @@ class AppModel(val context: Context) {
     /** reports/{id}: admins only */
     var reports by mutableStateOf(listOf<Report>())
     var presence by mutableStateOf(listOf<PresenceEntry>())
+    var broadcasts by mutableStateOf(listOf<Broadcast>())
     /** People you've blocked, on this phone */
     var blockedUids by mutableStateOf(setOf<String>())
     /** Subteam documents as stored (for fields the app rarely needs, like slackChannel) */
@@ -615,9 +616,11 @@ class AppModel(val context: Context) {
         stopTeam()
         // Each can be refused until the rules let people delete their own documents; the account still goes.
         runCatching { db.document("arrivals/${Day.iso()}__$me").delete().await() }
+        forgetPresence(me)
         runCatching { db.document("userDetails/$me").delete().await() }
         runCatching { db.document("users/$me").delete().await() }
         user.delete().await()
+        prefs.edit().remove("privacyAgreed").apply() // a new account agrees again
         runCatching { CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest()) }
     }
 

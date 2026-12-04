@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -86,6 +87,8 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
                 if (M.isHelperReviewer) { RowDivider(); NavRow("Helper Chats", Icons.Default.AutoAwesome, Brand.violet) { nav.push(Screen.HelperChats) } }
                 if (M.isAdmin) { RowDivider(); NavRow("Reports", Icons.Default.Report, Brand.orange, badge = if (M.openReports.isNotEmpty()) "${M.openReports.size} open" to Brand.orange else null) { nav.push(Screen.Reports) } }
                 if (M.isOwner) { RowDivider(); NavRow("Who's Online", Icons.Default.Sensors, Brand.green, badge = "${M.presence.count { it.isOnNow(System.currentTimeMillis().toDouble()) }} now" to Brand.green) { nav.push(Screen.Online) } }
+                if (M.isOwner) { RowDivider(); NavRow("Send a Notification", Icons.AutoMirrored.Filled.Send, Brand.blue) { nav.push(Screen.SendNotification) } }
+                if (M.isOwner) { RowDivider(); NavRow("People's Notifications", Icons.Default.NotificationsActive, Brand.red) { nav.push(Screen.PeopleNotifications) } }
                 if (M.isOwner) { RowDivider(); NavRow("Require an Update", Icons.Default.SystemUpdate, Brand.violet) { nav.push(Screen.RequireUpdate) } }
                 if (M.isLead) { RowDivider(); NavRow("Signup Records", Icons.Default.Description, Brand.amber) { nav.push(Screen.SignupRecords) } }
             }

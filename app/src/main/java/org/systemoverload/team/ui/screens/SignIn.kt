@@ -18,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -53,6 +54,9 @@ fun SignInScreen() {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var other by remember { mutableStateOf(false) }
+    // Ticked before the first sign-in on this phone; it stays ticked after that
+    var agreed by remember { mutableStateOf(M.prefs.getBoolean("privacyAgreed", false)) }
+    fun agree(on: Boolean) { agreed = on; M.prefs.edit().putBoolean("privacyAgreed", on).apply() }
     AppBackground {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(1f))
@@ -61,9 +65,13 @@ fun SignInScreen() {
             Text("Tasks, meetings and check-ins for FRC 6059 System Overload.", style = T.body, color = P.secondary,
                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp, start = 8.dp, end = 8.dp))
             Spacer(Modifier.weight(1f))
+            Row(Modifier.clip(RoundedCornerShape(12.dp)).clickable { agree(!agreed) }.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(agreed, { agree(it) })
+                Text("I agree to the Privacy Policy", style = T.bodyMedium)
+            }
             Row(
-                Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(16.dp)).background(Color.White)
-                    .clickable(enabled = !busy) {
+                Modifier.fillMaxWidth().height(54.dp).alpha(if (agreed) 1f else 0.5f).clip(RoundedCornerShape(16.dp)).background(Color.White)
+                    .clickable(enabled = !busy && agreed) {
                         val a = context.findActivity() ?: return@clickable
                         busy = true
                         scope.launch { M.signIn(a); busy = false }
@@ -77,7 +85,7 @@ fun SignInScreen() {
             Text("Use the Google account you use for the team. A Board member approves new people.", style = T.foot, color = P.secondary,
                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 14.dp, start = 8.dp, end = 8.dp))
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = { other = true }) { Text("Other sign-in", fontWeight = FontWeight.SemiBold) }
+                TextButton(onClick = { other = true }, enabled = agreed) { Text("Other sign-in", fontWeight = FontWeight.SemiBold) }
                 TextButton(onClick = { M.startDemo() }) { Text("Look around the demo", fontWeight = FontWeight.SemiBold) }
             }
             Text("By signing in you agree to the team's Community Rules: nothing offensive, abusive or private about others. The Board removes anything that breaks them and can remove the person.",

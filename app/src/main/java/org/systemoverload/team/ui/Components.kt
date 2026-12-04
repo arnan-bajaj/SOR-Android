@@ -382,12 +382,12 @@ fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = 
 
 /** Pick the people on a task, searchable (works with a 40-person team). */
 @Composable
-fun PeoplePicker(title: String = "Owner", selected: List<String>, onDismiss: () -> Unit, onDone: (List<String>) -> Unit) {
+fun PeoplePicker(title: String = "Owner", selected: List<String>, onDismiss: () -> Unit, people: List<Person> = M.teammates, onDone: (List<String>) -> Unit) {
     var picked by remember { mutableStateOf(selected) }
     var query by remember { mutableStateOf("") }
     PickerDialog(title, onDismiss, { onDone(picked); onDismiss() }, query, { query = it }) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
-            items(M.teammates.filter { query.isEmpty() || it.name.contains(query, ignoreCase = true) }, key = { it.id }) { p ->
+            items(people.filter { query.isEmpty() || it.name.contains(query, ignoreCase = true) }, key = { it.id }) { p ->
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { picked = if (p.id in picked) picked - p.id else picked + p.id }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),

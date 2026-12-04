@@ -38,11 +38,15 @@ enum class Role(val label: String) {
 data class Person(
     val id: String, val name: String, val email: String, val photoURL: String, val role: Role,
     val memberType: String, val subteamIds: List<String>, val onboardedAt: Double, val slackId: String,
+    /** Kinds of notification turned off (missing = on), as in PushKind */
+    val push: Map<String, Boolean> = emptyMap(),
 ) {
     constructor(id: String, d: Doc) : this(
         id, d.str("name").ifEmpty { d.str("email") }, d.str("email"), d.str("photoURL"), Role.of(d.str("role")),
         d.str("memberType"), d.strs("subteamIds"), d.num("onboardedAt"), d.str("slackId"),
+        d.map("push")?.mapNotNull { (k, v) -> (v as? Boolean)?.let { k to it } }?.toMap() ?: emptyMap(),
     )
+    fun wantsPush(kind: PushKind): Boolean = push[kind.name] ?: true
     val firstName: String get() = name.split(" ").firstOrNull()?.ifEmpty { null } ?: name
     val isStudent: Boolean get() = memberType !in listOf("parent", "mentor")
     val memberTypeLabel: String get() = when (memberType) {
@@ -305,5 +309,6 @@ enum class PushKind(val label: String, val hint: String) {
     actions("Action items for you", "When you're given an action item at a meeting."),
     reminders("Due-date reminders", "Along the way to a due date, and the morning after it's missed."),
     meetings("Meetings you signed up for", "An hour before a meeting you signed up for."),
+    announcements("Team announcements", "Messages the team's app owners send to everyone."),
     team("Approvals", "You're approved, or (for admins) someone is waiting to be."),
 }

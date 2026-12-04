@@ -53,8 +53,10 @@ fun AppModel.presenceStart() {
     }
 }
 
+fun stopPresenceUpdates() { presenceJob?.cancel(); presenceJob = null }
+
 fun AppModel.presenceStop() {
-    presenceJob?.cancel(); presenceJob = null
+    stopPresenceUpdates()
     scope.launch { setPresence(false) }
 }
 
