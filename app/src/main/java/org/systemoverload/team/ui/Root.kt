@@ -31,6 +31,7 @@ import kotlinx.coroutines.delay
 import org.systemoverload.team.data.AppLink
 import org.systemoverload.team.data.AppModel
 import org.systemoverload.team.data.updateRequired
+import org.systemoverload.team.data.needsSlackLink
 import org.systemoverload.team.data.notificationsPermissionNeeded
 import org.systemoverload.team.data.setUpPush
 import org.systemoverload.team.model.Track
@@ -45,10 +46,21 @@ fun Root(appearance: String, setAppearance: (String) -> Unit) {
             AppModel.Phase.SignedOut -> SignInScreen()
             AppModel.Phase.Onboarding -> OnboardingScreen()
             AppModel.Phase.Pending -> PendingScreen()
-            AppModel.Phase.Ready -> if (M.updateRequired) UpdateRequiredScreen() else MainTabs(appearance, setAppearance)
+            AppModel.Phase.Ready -> when {
+                M.updateRequired -> UpdateRequiredScreen()
+                M.needsSlackLink -> SlackLinkScreen()
+                else -> MainTabs(appearance, setAppearance)
+            }
             is AppModel.Phase.Failed -> Message("Something went wrong", ph.message, "Sign out") { M.signOut() }
         }
         ToastHost(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 90.dp))
+    }
+    val linking = M.needsSlackLink
+    LaunchedEffect(linking) {
+        if (!linking && M.slackLinkShown && M.profile?.slackId?.isNotEmpty() == true) {
+            M.toast = "Slack is linked. Sign up for meetings by reacting to the week's post in #meeting-signups."
+        }
+        if (!linking) M.slackLinkShown = false
     }
 }
 

@@ -94,6 +94,10 @@ class AppModel(val context: Context) {
     var toast by mutableStateOf<String?>(null)
     /** Saving the first-time answers failed: let them in anyway, like the website does. */
     var askSkipped = false
+    /** A parent tapped Skip for now on Link your Slack (asked again next launch, like the website). */
+    var slackLinkSkipped by mutableStateOf(false)
+    /** Link your Slack was on screen, so its closing means Slack just got linked. */
+    var slackLinkShown = false
     /** Your users/{uid} document as stored (push settings live in it). */
     var profileDoc by mutableStateOf<Doc>(emptyMap())
     var openLink by mutableStateOf<AppLink?>(null)
@@ -320,6 +324,7 @@ class AppModel(val context: Context) {
 
     fun signOut() {
         if (demo) { leaveDemo(); return }
+        slackLinkSkipped = false
         scope.launch {
             setPresence(false)
             forgetPushToken() // while still signed in, so the rules allow it
