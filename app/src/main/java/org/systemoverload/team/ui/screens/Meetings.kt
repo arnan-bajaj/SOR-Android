@@ -188,7 +188,7 @@ private fun SignupsPage() {
     Refreshable {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                Caption(if (M.signsUpInApp) "Tap a meeting to volunteer, and see if it has enough adults."
+                Caption(if (M.signsUpInApp) "Parents and mentors sign up on the volunteer sheet. Tap a meeting to open it, and see if it has enough adults."
                 else "Students sign up in Slack: react to the week's post in #meeting-signups. It shows up here right away.")
             }
             if ("calendar" !in M.loaded || "signups" !in M.loaded) item { SkeletonRows(5) }
@@ -355,9 +355,7 @@ fun AgendaDetailScreen(id: String) {
 fun MeetingDetailScreen(eventId: String) {
     val nav = LocalNav.current
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val event = M.events.firstOrNull { it.id == eventId }
-    var busy by remember { mutableStateOf(false) }
     if (event == null) { Page("Meeting") { EmptyNote("This meeting isn't on the calendar any more.", Modifier.padding(top = 60.dp)) }; return }
     val sh = M.shift(event.id)
     val list = M.signupsFor(event.id)
@@ -385,12 +383,13 @@ fun MeetingDetailScreen(eventId: String) {
             FormSection("Signing up") {
                 when {
                     sh?.cancelled == true -> Text("This meeting is cancelled.", color = P.secondary, modifier = Modifier.padding(14.dp))
-                    M.signsUpInApp && sh != null -> FormRow(onClick = { busy = true; scope.launch { M.toggleSignup(sh); busy = false } }, enabled = !busy) {
-                        val going = M.amGoing(sh.id)
-                        Icon(if (going) Icons.Default.CheckCircle else Icons.Default.PanTool, null, tint = if (going) Brand.green else P.accent)
-                        Text(if (going) "You're volunteering" else "I'll volunteer", color = if (going) P.text else P.accent, modifier = Modifier.weight(1f))
-                        if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else if (going) Text("Undo", color = P.secondary)
+                    // Parents and mentors sign up on the volunteer sheet; the bot copies it here
+                    M.signsUpInApp && M.amGoing(event.id) -> FormRow { Icon(Icons.Default.CheckCircle, null, tint = Brand.green); Text("You're volunteering", color = Brand.green) }
+                    M.signsUpInApp && M.signupSheetURL != null -> {
+                        FormRow(onClick = { openUrl(context, M.signupSheetURL!!) }) { Icon(Icons.Default.PanTool, null, tint = P.accent); Text("Sign up on the sheet", color = P.accent) }
+                        Caption("Opens the volunteer sheet. Write your name under this meeting's date; it shows here within 10 minutes.", modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp))
                     }
+                    M.signsUpInApp -> Text("Sign-up sheet not set yet", color = P.secondary, modifier = Modifier.padding(14.dp))
                     M.amGoing(event.id) -> FormRow { Icon(Icons.Default.CheckCircle, null, tint = Brand.green); Text("You're going", color = Brand.green) }
                     M.slackSignupURL(event.id) != null -> {
                         FormRow(onClick = { openUrl(context, M.slackSignupURL(event.id)!!) }) { Icon(Icons.Default.PanTool, null, tint = P.accent); Text("Sign up on Slack", color = P.accent) }

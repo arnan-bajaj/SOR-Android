@@ -248,6 +248,9 @@ class AppModel(val context: Context) {
         return events.firstOrNull { !it.allDay && it.place.isNotEmpty() && !isCancelled(it) && it.start - 3_600_000 <= now && now <= it.end }
     }
     val imHere: Boolean get() = arrivals.any { it.id == "${Day.iso()}__$uid" }
+    /** The volunteer sheet parents and mentors sign up on, from settings/signupSheet (admins set it on the website;
+     *  the Slack bot copies the names onto the board every 10 minutes). */
+    val signupSheetURL: String? get() = settings["signupSheet"]?.str("url")?.takeIf { it.startsWith("https://docs.google.com/spreadsheets/d/") }
     /** The Slack post that covers a meeting, from settings/slackSignups (kept by the bot). */
     fun slackSignupURL(meetingId: String): String? {
         val m = settings["slackSignups"]?.map("meetings")?.map(meetingId) ?: return null
