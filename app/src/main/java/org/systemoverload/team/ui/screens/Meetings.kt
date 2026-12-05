@@ -417,7 +417,7 @@ fun MeetingDetailScreen(eventId: String) {
 @Composable
 private fun People(title: String, rows: List<Signup>) {
     if (rows.isEmpty()) return
-    FormSection("$title · ${rows.size}") {
+    FormSection("$title · ${rows.size}", if (M.isLead) "Long-press someone to take them off." else null) {
         rows.forEach { s ->
             var menu by remember { mutableStateOf(false) }
             Box {
@@ -426,13 +426,6 @@ private fun People(title: String, rows: List<Signup>) {
                     PersonAvatar(s.uid, 28.dp)
                     Text(M.person(s.uid)?.name ?: s.name)
                     if (s.femaleAdult) Text("F", style = T.tiny, color = P.secondary)
-                    if (M.isLead) {
-                        // A visible button, not just the long-press: leads couldn't find how to take someone off
-                        Spacer(Modifier.weight(1f))
-                        IconButton(onClick = { M.removeSignup(s) }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.RemoveCircle, "Take ${M.person(s.uid)?.name ?: s.name} off", tint = Brand.red)
-                        }
-                    }
                 }
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem(text = { Text("Remove", color = Brand.red) }, leadingIcon = { Icon(Icons.Default.PersonRemove, null, tint = Brand.red) },
