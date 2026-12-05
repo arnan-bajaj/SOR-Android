@@ -336,6 +336,18 @@ val AppModel.rosterPeople: List<Who> get() = roster.filter { it.active }.sortedB
     Who(u?.id ?: "r-${r.id}", u?.id ?: "", r.id, r.name, r.kind, r.kind != "student" && female)
 }
 
+/** Add someone's list: the roster, plus anyone signed up for this meeting who isn't on it (an account that
+ *  signed itself up, or a roster entry since removed), so a lead can unselect them. */
+fun AppModel.pickerPeople(meetingId: String): List<Who> {
+    val people = rosterPeople.toMutableList()
+    for (s in signups.filter { it.meetingId == meetingId }) {
+        if (people.any { it.key == s.uid || (s.rosterId.isNotEmpty() && it.rosterId == s.rosterId) }) continue
+        val name = person(s.uid)?.name ?: s.name.ifEmpty { "Someone" }
+        people += Who(s.uid, if (s.uid.startsWith("r-")) "" else s.uid, s.rosterId, name, s.kind, s.femaleAdult)
+    }
+    return people
+}
+
 /** The signup that is this person's, by account or roster entry. */
 fun AppModel.signupOf(w: Who, meetingId: String): Signup? =
     signups.firstOrNull { it.meetingId == meetingId && (it.uid == w.key || (w.rosterId.isNotEmpty() && it.rosterId == w.rosterId)) }

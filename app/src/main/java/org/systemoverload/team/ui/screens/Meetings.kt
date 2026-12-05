@@ -496,7 +496,7 @@ fun AddPeopleScreen(shiftId: String) {
     Page("Add someone") {
         if (sh == null) { EmptyNote("This meeting is gone."); return@Page }
         SearchField(query, { query = it }, Modifier.padding(horizontal = 16.dp), "Search the roster")
-        val everyone = M.rosterPeople.filter { query.isEmpty() || it.name.contains(query, ignoreCase = true) }
+        val everyone = M.pickerPeople(sh.id).filter { query.isEmpty() || it.name.contains(query, ignoreCase = true) }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             if ("roster" !in M.loaded && !M.demo) item { Box(Modifier.padding(16.dp)) { SkeletonRows(5, 48.dp) } }
             else if (everyone.isEmpty()) item {
