@@ -246,10 +246,11 @@ class AppModel(val context: Context) {
     fun isCancelled(e: CalEvent) = meetingExtras[e.id]?.bool("cancelled") ?: false
     val upcoming: List<CalEvent> get() { val now = nowMs.toDouble(); return events.filter { it.end > now } }
     val nextCompetition: CalEvent? get() = upcoming.firstOrNull { it.isCompetition && !it.isNotCompeting }
-    /** A meeting in person happening now or within the hour: the "I'm here" button shows for it. */
+    /** A meeting happening now or within the hour that isn't online-only: the "I'm here" button shows for it.
+     *  No location still counts (it's often left off the calendar), and it stays after you're checked in. */
     val meetingNow: CalEvent? get() {
         val now = nowMs.toDouble()
-        return events.firstOrNull { !it.allDay && it.place.isNotEmpty() && !isCancelled(it) && it.start - 3_600_000 <= now && now <= it.end }
+        return events.firstOrNull { !it.allDay && !(shift(it.id)?.online ?: (it.mode == "online")) && !isCancelled(it) && it.start - 3_600_000 <= now && now <= it.end }
     }
     val imHere: Boolean get() = arrivals.any { it.id == "${Day.iso()}__$uid" }
     /** The volunteer sheet parents and mentors sign up on, from settings/signupSheet (admins set it on the website;
