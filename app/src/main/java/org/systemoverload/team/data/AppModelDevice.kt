@@ -97,6 +97,18 @@ val AppModel.openShifts: List<Shift> get() {
 }
 
 /**
+ * When check-in will open (half an hour before the start, in ms) for a meeting that isn't open yet but would be in
+ * openShifts once it is: in person, not canceled, not a Board meeting, this season, and you aren't marked yet.
+ */
+fun AppModel.checkInOpens(e: CalEvent): Double? {
+    val opens = e.start - 30 * 60_000
+    if (e.allDay || nowMs.toDouble() >= opens) return null
+    val sh = shift(e.id) ?: return null
+    if (sh.online || sh.cancelled || sh.isBoardMeeting || sh.date < seasonFrom || myMarks.any { it.meetingId == e.id }) return null
+    return opens
+}
+
+/**
  * The code is checked by firestore.rules in the same write as the mark, so it never reaches the phone.
  * Two meetings can overlap, and only the code says which one you're at. Returns whether you're checked in.
  */

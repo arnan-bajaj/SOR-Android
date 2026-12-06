@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -135,10 +136,13 @@ private fun HereCard(m: CalEvent) {
     val nav = LocalNav.current
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
-    val canCheckIn = M.openShifts.any { it.id == m.id }
+    // Ticks each minute, so "Check-in opens at …" turns into the check-in button when the half hour before arrives
+    val tick by produceState(System.currentTimeMillis()) { while (true) { delay(60_000 - System.currentTimeMillis() % 60_000 + 50); value = System.currentTimeMillis() } }
+    val canCheckIn = tick > 0 && M.openShifts.any { it.id == m.id }
     val marked = M.myMarks.firstOrNull { it.meetingId == m.id }
     val c = kindColor(m)
-    if (P.metal) { MetalHereCard(m, canCheckIn, marked, c); return }
+    val opensAt = if (canCheckIn) null else M.checkInOpens(m)?.let { android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(java.util.Date(it.toLong())) }
+    if (P.metal) { MetalHereCard(m, canCheckIn, marked, c, opensAt); return }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brand.wash(c)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.size(9.dp).clip(CircleShape).background(Brand.green))
@@ -161,6 +165,12 @@ private fun HereCard(m: CalEvent) {
                 Icon(Icons.Default.QrCodeScanner, null, tint = c)
                 Spacer(Modifier.width(8.dp))
                 Text("Scan to check in", style = T.headline, color = c)
+            }
+        } else if (opensAt != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Schedule, null, Modifier.size(16.dp), tint = Color.White.copy(alpha = 0.85f))
+                Spacer(Modifier.width(6.dp))
+                Text("Check-in opens at $opensAt", style = T.sub, color = Color.White.copy(alpha = 0.85f))
             }
         }
         if (M.imHere) {
@@ -190,7 +200,7 @@ private fun HereCard(m: CalEvent) {
  * the website's plain pill. Same as the iPhone app's metal card.
  */
 @Composable
-private fun MetalHereCard(m: CalEvent, canCheckIn: Boolean, marked: Mark?, c: Color) {
+private fun MetalHereCard(m: CalEvent, canCheckIn: Boolean, marked: Mark?, c: Color, opensAt: String?) {
     val nav = LocalNav.current
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
@@ -216,6 +226,11 @@ private fun MetalHereCard(m: CalEvent, canCheckIn: Boolean, marked: Mark?, c: Co
             Icon(Icons.Default.QrCodeScanner, null, tint = MetalText)
             Spacer(Modifier.width(8.dp))
             Text("Scan to check in", style = T.headline, color = MetalText)
+        }
+        if (st == null && !canCheckIn && opensAt != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Schedule, null, Modifier.size(16.dp), tint = P.secondary)
+            Spacer(Modifier.width(6.dp))
+            Text("Check-in opens at $opensAt", style = T.sub, color = P.secondary)
         }
         if (M.imHere) Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.WavingHand, null, Modifier.size(16.dp), tint = P.secondary)

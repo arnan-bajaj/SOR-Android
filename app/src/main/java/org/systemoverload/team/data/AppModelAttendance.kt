@@ -37,24 +37,61 @@ val AppModel.attendanceAdults: List<Who> get() {
 private fun isMark(m: Mark, sh: Shift, w: Who) =
     m.meetingId == sh.id && ((w.uid.isNotEmpty() && m.uid == w.uid) || (w.rosterId.isNotEmpty() && m.rosterId == w.rosterId))
 
-fun AppModel.markRecord(sh: Shift, w: Who): Mark? = teamMarks.firstOrNull { isMark(it, sh, w) }
+/** teamMarks by "meetingId|u:uid" / "meetingId|r:rosterId" (the first one wins) and by person, built once per list. */
+private class MarkIndex(val src: List<Mark>) {
+    val byShift = HashMap<String, Mark>()
+    val byPerson = HashMap<String, MutableList<Mark>>()
+    init {
+        for (m in src) {
+            if (m.uid.isNotEmpty()) { byShift.putIfAbsent("${m.meetingId}|u:${m.uid}", m); byPerson.getOrPut("u:${m.uid}") { mutableListOf() }.add(m) }
+            if (m.rosterId.isNotEmpty()) { byShift.putIfAbsent("${m.meetingId}|r:${m.rosterId}", m); byPerson.getOrPut("r:${m.rosterId}") { mutableListOf() }.add(m) }
+        }
+    }
+}
+@Volatile private var markIdx: MarkIndex? = null
+private val AppModel.markIndex: MarkIndex get() {
+    val list = teamMarks
+    markIdx?.let { if (it.src === list) return it }
+    return MarkIndex(list).also { markIdx = it }
+}
+private class SignupIndex(val src: List<Signup>) { val byMeeting = src.groupBy { it.meetingId } }
+@Volatile private var signupIdx: SignupIndex? = null
+private val AppModel.signupIndex: SignupIndex get() {
+    val list = signups
+    signupIdx?.let { if (it.src === list) return it }
+    return SignupIndex(list).also { signupIdx = it }
+}
+
+fun AppModel.markRecord(sh: Shift, w: Who): Mark? {
+    val idx = markIndex
+    return (if (w.uid.isEmpty()) null else idx.byShift["${sh.id}|u:${w.uid}"]) ?: (if (w.rosterId.isEmpty()) null else idx.byShift["${sh.id}|r:${w.rosterId}"])
+}
 fun AppModel.markStatus(sh: Shift, w: Who): MarkStatus? = markRecord(sh, w)?.let { MarkStatus.of(it.status) }
+
+/** Every mark of one person: under their account and under their roster entry. */
+fun AppModel.markList(w: Who): List<Mark> {
+    val idx = markIndex
+    val a = if (w.uid.isEmpty()) emptyList() else idx.byPerson["u:${w.uid}"].orEmpty()
+    val b = if (w.rosterId.isEmpty()) emptyList() else idx.byPerson["r:${w.rosterId}"].orEmpty()
+    if (b.isEmpty()) return a
+    if (a.isEmpty()) return b
+    val ids = a.map { it.id }.toSet()
+    return a + b.filter { it.id !in ids }
+}
 
 /** The person's marks (meetingId → status) and their score, under their account and their roster entry. */
 fun AppModel.marksOf(w: Who): Map<String, MarkStatus> {
     val out = mutableMapOf<String, MarkStatus>()
-    for (m in teamMarks) {
-        if (!((w.uid.isNotEmpty() && m.uid == w.uid) || (w.rosterId.isNotEmpty() && m.rosterId == w.rosterId))) continue
+    for (m in markList(w)) {
         val st = MarkStatus.of(m.status) ?: continue
         if (m.meetingId !in out) out[m.meetingId] = st
     }
     return out
 }
-fun AppModel.scoreOf(w: Who): Score =
-    score(teamMarks.filter { m -> (w.uid.isNotEmpty() && m.uid == w.uid) || (w.rosterId.isNotEmpty() && m.rosterId == w.rosterId) }, skipBoard = true)
+fun AppModel.scoreOf(w: Who): Score = score(markList(w), skipBoard = true)
 
 fun AppModel.signedUp(sh: Shift, w: Who): Boolean =
-    signups.any { it.meetingId == sh.id && ((w.uid.isNotEmpty() && it.uid == w.uid) || it.uid == w.key || (w.rosterId.isNotEmpty() && it.rosterId == w.rosterId)) }
+    signupIndex.byMeeting[sh.id].orEmpty().any { (w.uid.isNotEmpty() && it.uid == w.uid) || it.uid == w.key || (w.rosterId.isNotEmpty() && it.rosterId == w.rosterId) }
 
 /** Mark these people (null = take the mark away, back to Not present), like setMark and setMarks on the website. */
 suspend fun AppModel.setMarks(sh: Shift, people: List<Who>, status: MarkStatus?) {

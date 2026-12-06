@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 
 package org.systemoverload.team.ui.screens
 
@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -75,13 +76,16 @@ private fun StatusMenu(shift: Shift, who: Who, content: @Composable (open: () ->
     }
 }
 
+/** One meeting at a time: the bar at the top switches it (arrows, or tap for every meeting this season, newest first). */
 @Composable
 private fun TakePage() {
     var filter by rememberSaveable { mutableStateOf("all") }
     var query by rememberSaveable { mutableStateOf("") }
-    val open = remember { mutableStateListOf<String>() }
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
     val shifts = M.takeShifts
-    val today = Day.iso()
+    val now = nowMs.toDouble()
+    val current = shifts.firstOrNull { it.id == picked } ?: shifts.firstOrNull { it.start <= now } ?: shifts.firstOrNull()
+    val students = M.attendanceStudents
     val keep: (MarkStatus?) -> Boolean = { st ->
         when (filter) {
             "left" -> st == null
@@ -93,47 +97,62 @@ private fun TakePage() {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (current != null) MeetingBar(shifts, current, students) { picked = it }
                 Segmented(listOf("all" to "All", "left" to "Not marked", "here" to "Here", "away" to "Absent"), filter) { filter = it }
                 SearchField(query, { query = it }, Modifier, "Find a student, parent or mentor")
             }
         }
         if ("teamAttendance" !in M.loaded && !M.demo) item { Box(Modifier.padding(16.dp)) { SkeletonRows(4) } }
-        else if (shifts.isEmpty()) item { EmptyNote("No meetings yet in ${M.currentSeason.name}.") }
-        items(shifts, key = { it.id }) { sh ->
-            val isOpen = sh.date == today || sh.id in open
-            Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().glass(16.dp)) {
-                ShiftHeader(sh, isOpen) { if (sh.id in open) open.remove(sh.id) else open.add(sh.id) }
-                if (isOpen) ShiftBody(sh, query.trim(), keep)
+        else if (current == null) item { EmptyNote("No meetings yet in ${M.currentSeason.name}.") }
+        else item(key = current.id) {
+            Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().glass(16.dp).padding(top = 12.dp)) { ShiftBody(current, students, query.trim(), keep) }
+        }
+    }
+}
+
+@Composable
+private fun MeetingBar(shifts: List<Shift>, sh: Shift, students: List<Who>, pick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val i = shifts.indexOfFirst { it.id == sh.id }.coerceAtLeast(0)
+    var here = 0; var away = 0
+    for (w in students) when (M.markStatus(sh, w)) {
+        MarkStatus.present, MarkStatus.partial, MarkStatus.unproductive -> here++
+        MarkStatus.excused, MarkStatus.unexcused -> away++
+        null -> {}
+    }
+    val detail = listOf(Day.fmt(sh.date, "EEE, MMM d"), if (sh.cancelled) "Canceled" else if (!sh.counted) "Not counted" else "",
+        if (sh.online) "Online: a third" else "", if (sh.weight > 1) "×${sh.weight.toInt()}" else "",
+        if (here + away == 0) "Not taken" else "$here here" + (if (away > 0) " · $away absent" else "")).filter { it.isNotEmpty() }.joinToString(" · ")
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { pick(shifts[i + 1].id) }, enabled = i + 1 < shifts.size) { Icon(Icons.Default.ChevronLeft, "Meeting before") }
+        Box(Modifier.weight(1f)) {
+            Row(Modifier.fillMaxWidth().glass(14.dp).clip(RoundedCornerShape(14.dp)).clickable { open = true }.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(sh.title, style = T.headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(detail, style = T.caption, color = P.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Icon(Icons.Default.UnfoldMore, "Pick a meeting", tint = P.secondary)
+            }
+            DropdownMenu(open, { open = false }, Modifier.heightIn(max = 420.dp)) {
+                shifts.forEach { m ->
+                    DropdownMenuItem(
+                        text = { Text("${m.title} · ${Day.fmt(m.date, "MMM d")}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        leadingIcon = { if (m.id == sh.id) Icon(Icons.Default.Check, null) else Spacer(Modifier.size(24.dp)) },
+                        onClick = { open = false; pick(m.id) },
+                    )
+                }
             }
         }
+        IconButton(onClick = { pick(shifts[i - 1].id) }, enabled = i > 0) { Icon(Icons.Default.ChevronRight, "Meeting after") }
     }
 }
 
 @Composable
-private fun ShiftHeader(sh: Shift, isOpen: Boolean, toggle: () -> Unit) {
-    val students = M.attendanceStudents
-    val here = students.count { M.markStatus(sh, it) in listOf(MarkStatus.present, MarkStatus.partial, MarkStatus.unproductive) }
-    val away = students.count { M.markStatus(sh, it) in listOf(MarkStatus.excused, MarkStatus.unexcused) }
-    Row(Modifier.fillMaxWidth().clickable(onClick = toggle).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(sh.title, style = T.headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOf(Day.fmt(sh.date, "EEE, MMM d"), if (sh.cancelled) "Canceled" else if (!sh.counted) "Not counted" else "",
-                    if (sh.online) "Online: a third" else "", if (sh.weight > 1) "×${sh.weight.toInt()}" else "").filter { it.isNotEmpty() }.joinToString(" · "),
-                style = T.caption, color = P.secondary,
-            )
-        }
-        Text(if (here + away == 0) "Not taken" else "$here here" + (if (away > 0) " · $away absent" else ""), style = T.caption, color = P.secondary)
-        Icon(if (isOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, tint = P.secondary)
-    }
-}
-
-@Composable
-private fun ShiftBody(sh: Shift, q: String, keep: (MarkStatus?) -> Boolean) {
+private fun ShiftBody(sh: Shift, all: List<Who>, q: String, keep: (MarkStatus?) -> Boolean) {
     val scope = rememberCoroutineScope()
     Column(Modifier.padding(horizontal = 14.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (sh.date == Day.iso() && !sh.online && sh.start > 0 && sh.start - 30 * 60_000 <= nowMs) CodeCard(sh)
-        val all = M.attendanceStudents
         val students = all.filter { keep(M.markStatus(sh, it)) && (q.isEmpty() || it.name.contains(q, ignoreCase = true)) }
         val waiting = all.filter { M.signedUp(sh, it) && M.markStatus(sh, it) == null }
         Text("STUDENTS", style = T.tiny, color = P.secondary)
@@ -203,24 +222,32 @@ private fun PersonRow(sh: Shift, who: Who) {
 
 @Composable
 private fun StudentsGridPage() {
+    val scope = rememberCoroutineScope()
     val shifts = M.takeShifts
     val rows = M.attendanceStudents
+    var cell by remember { mutableStateOf<Pair<Shift, Who>?>(null) }
     if (rows.isEmpty()) { EmptyNote("No students yet. Add them on the Roster tab."); return }
+    // Rows are lazy and each cell is a plain tap target sharing one dialog: a menu per cell, students × meetings of
+    // them, is what made this page crawl
     Box(Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Student", style = T.caption, color = P.secondary, modifier = Modifier.width(140.dp).padding(start = 16.dp))
-                Text("Score", style = T.caption, color = P.secondary, modifier = Modifier.width(56.dp))
-                Text("Unex.", style = T.caption, color = P.secondary, modifier = Modifier.width(44.dp))
-                shifts.forEach { sh ->
-                    Column(Modifier.width(46.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(Day.fmt(sh.date, "M/d"), style = T.caption, fontWeight = FontWeight.SemiBold, color = if (sh.counted) P.text else P.secondary)
-                        Text(if (sh.online) "⅓" else if (sh.weight > 1) "×${sh.weight.toInt()}" else " ", style = T.tiny, color = P.secondary)
+        LazyColumn(Modifier.width(240.dp + 46.dp * shifts.size).fillMaxHeight(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            stickyHeader {
+                Column(Modifier.background(P.page)) {
+                    Row(Modifier.height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Student", style = T.caption, color = P.secondary, modifier = Modifier.width(140.dp).padding(start = 16.dp))
+                        Text("Score", style = T.caption, color = P.secondary, modifier = Modifier.width(56.dp))
+                        Text("Unex.", style = T.caption, color = P.secondary, modifier = Modifier.width(44.dp))
+                        shifts.forEach { sh ->
+                            Column(Modifier.width(46.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(Day.fmt(sh.date, "M/d"), style = T.caption, fontWeight = FontWeight.SemiBold, color = if (sh.counted) P.text else P.secondary)
+                                Text(if (sh.online) "⅓" else if (sh.weight > 1) "×${sh.weight.toInt()}" else " ", style = T.tiny, color = P.secondary)
+                            }
+                        }
                     }
+                    HorizontalDivider(color = P.hairline)
                 }
             }
-            HorizontalDivider(color = P.hairline)
-            rows.forEach { w ->
+            items(rows, key = { it.key }) { w ->
                 val marks = M.marksOf(w)
                 val s = M.scoreOf(w)
                 Row(Modifier.height(42.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -229,11 +256,9 @@ private fun StudentsGridPage() {
                     Text("${s.unexcused}", color = if (s.unexcused > 0) Brand.red else P.secondary, modifier = Modifier.width(44.dp))
                     shifts.forEach { sh ->
                         val st = marks[sh.id]
-                        StatusMenu(sh, w) { open ->
-                            Box(Modifier.width(46.dp).height(42.dp).clickable(onClick = open), contentAlignment = Alignment.Center) {
-                                Box(Modifier.size(28.dp).clip(CircleShape).background((st?.tint ?: P.secondary).copy(alpha = if (st != null) 0.25f else 0.1f)), contentAlignment = Alignment.Center) {
-                                    if (st != null) Text(st.short, color = st.tint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                }
+                        Box(Modifier.width(46.dp).height(42.dp).clickable { cell = sh to w }, contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(28.dp).clip(CircleShape).background((st?.tint ?: P.secondary).copy(alpha = if (st != null) 0.25f else 0.1f)), contentAlignment = Alignment.Center) {
+                                if (st != null) Text(st.short, color = st.tint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                         }
                     }
@@ -241,6 +266,29 @@ private fun StudentsGridPage() {
                 HorizontalDivider(color = P.hairline)
             }
         }
+    }
+    cell?.let { (sh, w) ->
+        val cur = M.markStatus(sh, w)
+        AlertDialog(
+            onDismissRequest = { cell = null },
+            title = { Text("${w.name} · ${sh.title}", maxLines = 2, overflow = TextOverflow.Ellipsis) },
+            text = {
+                Column {
+                    MarkStatus.entries.forEach { s ->
+                        Row(Modifier.fillMaxWidth().clickable { cell = null; scope.launch { M.setMarks(sh, listOf(w), s) } }.padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            if (cur == s) Icon(Icons.Default.Check, null) else Spacer(Modifier.size(24.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text(s.label)
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().clickable { cell = null; scope.launch { M.setMarks(sh, listOf(w), null) } }.padding(vertical = 12.dp)) {
+                        Spacer(Modifier.width(36.dp)); Text("Not present", color = Brand.red)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { cell = null }) { Text("Cancel") } },
+        )
     }
 }
 
