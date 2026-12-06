@@ -53,7 +53,7 @@ fun Root(appearance: String, setAppearance: (String) -> Unit) {
             }
             is AppModel.Phase.Failed -> Message("Something went wrong", ph.message, "Sign out") { M.signOut() }
         }
-        ToastHost(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 90.dp))
+        ToastHost(Modifier.align(Alignment.BottomCenter))
     }
     val linking = M.needsSlackLink
     LaunchedEffect(linking) {

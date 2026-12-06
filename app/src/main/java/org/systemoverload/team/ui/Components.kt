@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -286,16 +287,30 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, modifier: Modifie
     }
 }
 
-/** A short message that floats above the tab bar and goes away by itself. */
+/** A short message that floats above the tab bar and goes away by itself. With the keyboard up it sits just above
+ *  the keyboard (it was hidden under it); the last text stays while it fades out, so the pill doesn't empty first. */
 @Composable
 fun ToastHost(modifier: Modifier = Modifier) {
     val t = M.toast
-    LaunchedEffect(t) { if (t != null) { delay(3200); M.toast = null } }
-    AnimatedVisibility(t != null, modifier, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+    var shown by remember { mutableStateOf("") }
+    if (t != null) shown = t
+    LaunchedEffect(t) { if (t != null) { delay(3200); if (M.toast == t) M.toast = null } }
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime.getBottom(density)
+    val nav = WindowInsets.navigationBars.getBottom(density)
+    val lift by androidx.compose.animation.core.animateDpAsState(
+        with(density) { if (ime > 0) ime.toDp() + 12.dp else nav.toDp() + 90.dp }, label = "toastLift",
+    )
+    AnimatedVisibility(
+        t != null, modifier.padding(bottom = lift),
+        enter = slideInVertically { it / 2 } + fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.96f),
+        exit = fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.96f),
+    ) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
             Text(
-                t ?: "", style = T.sub.copy(fontWeight = FontWeight.Medium), textAlign = TextAlign.Center, color = P.text,
-                modifier = Modifier.clip(RoundedCornerShape(24.dp)).background(P.sheet).padding(horizontal = 16.dp, vertical = 12.dp),
+                shown, style = T.sub.copy(fontWeight = FontWeight.Medium), textAlign = TextAlign.Center, color = P.text,
+                modifier = Modifier.clip(RoundedCornerShape(24.dp)).background(P.sheet).clickable { M.toast = null }
+                    .animateContentSize().padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
     }
