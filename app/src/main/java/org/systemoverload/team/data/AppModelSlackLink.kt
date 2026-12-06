@@ -8,7 +8,7 @@ import java.security.SecureRandom
  * account is whose. The bot links everyone whose Slack email is their board email by itself and sets
  * users/{uid}.slackId (slack-bot lib/slack-link.mjs). Anyone still without one is held on this screen once they're
  * approved: the app makes a one-time code (slackLinkCodes/{CODE}, 15 minutes), they send `/tasks link CODE` in Slack,
- * and the screen closes by itself when the bot sets slackId. Parents can skip it. An admin can set
+ * and the screen closes by itself when the bot sets slackId. Everyone links, parents too (no skipping, 2026-12-06). An admin can set
  * settings/slackLink { required: false } on the website and nobody is held.
  */
 const val SLACK_LINK_CODE_MS = 15 * 60 * 1000L

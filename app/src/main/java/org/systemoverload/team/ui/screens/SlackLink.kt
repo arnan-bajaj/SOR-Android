@@ -125,7 +125,6 @@ fun SlackLinkScreen() {
                 if (code.isNotEmpty() && !expired && !failed) TextButton(onClick = { makeCode() }) { Text("New code", style = T.foot) }
             }
             Text("Not in the team Slack? Ask a lead to add you.", style = T.foot, color = P.secondary)
-            if (M.profile?.memberType == "parent") TextButton(onClick = { M.slackLinkShown = false; M.slackLinkSkipped = true }) { Text("Skip for now") }
             TextButton(onClick = { M.slackLinkShown = false; M.signOut() }) { Text("Sign out", color = P.secondary) }
         }
     }
