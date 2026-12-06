@@ -90,8 +90,10 @@ fun AppModel.marksOf(w: Who): Map<String, MarkStatus> {
 }
 fun AppModel.scoreOf(w: Who): Score = score(markList(w), skipBoard = true)
 
-fun AppModel.signedUp(sh: Shift, w: Who): Boolean =
-    signupIndex.byMeeting[sh.id].orEmpty().any { (w.uid.isNotEmpty() && it.uid == w.uid) || it.uid == w.key || (w.rosterId.isNotEmpty() && it.rosterId == w.rosterId) }
+fun AppModel.signedUp(sh: Shift, w: Who): Boolean {
+    needSignups(sh.date)
+    return signupIndex.byMeeting[sh.id].orEmpty().any { (w.uid.isNotEmpty() && it.uid == w.uid) || it.uid == w.key || (w.rosterId.isNotEmpty() && it.rosterId == w.rosterId) }
+}
 
 /** Mark these people (null = take the mark away, back to Not present), like setMark and setMarks on the website. */
 suspend fun AppModel.setMarks(sh: Shift, people: List<Who>, status: MarkStatus?) {

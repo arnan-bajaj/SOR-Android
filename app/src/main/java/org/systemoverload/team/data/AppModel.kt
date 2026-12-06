@@ -135,6 +135,10 @@ class AppModel(val context: Context) {
     private var creatingProfile = false
     private var autoAdmin = false
     private var arrivalsDay = ""
+    /** The signups listener and the day it starts from (recent only until a page shows an older meeting: [needSignups]). */
+    private var signupsReg: ListenerRegistration? = null
+    private var signupsFromDay = ""
+    private var signupHistory = false
     private var boardRoomReg: ListenerRegistration? = null
     private var agendasReg: ListenerRegistration? = null
     /** Listeners started the first time a page needs them (Board Room, agenda documents, the team's attendance). */
@@ -150,6 +154,8 @@ class AppModel(val context: Context) {
     companion object {
         /** The website. */
         const val SITE = "https://team.systemoverload.org"
+        /** How far back signups load on open (the website's SIGNUP_RECENT_DAYS). */
+        const val SIGNUP_RECENT_DAYS = 21L
         const val SITE_HOST = "team.systemoverload.org"
         const val TAG = "SOR"
 
@@ -328,7 +334,6 @@ class AppModel(val context: Context) {
         if (demo) { leaveDemo(); return }
         slackLinkSkipped = false
         scope.launch {
-            setPresence(false)
             forgetPushToken() // while still signed in, so the rules allow it
             runCatching { CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest()) }
             FirebaseAuth.getInstance().signOut()
@@ -415,12 +420,7 @@ class AppModel(val context: Context) {
         listen("tasks", db.collection("tasks")) { d -> allTasks = d.map { TaskItem(it.id, it.data) }; updateWidget() }
         listen("seasons", db.collection("seasons")) { d -> seasonDocs = d.map { Season(it.id, it.data) } }
         listen("meetings", db.collection("meetings")) { d -> meetingExtras = d.associate { it.id to it.data } }
-        // The website's window: the last 150 days, or the season's start if that's earlier.
-        val back = Day.inDays(-150)
-        listen("signups", db.collection("signups").whereGreaterThanOrEqualTo("date", minOf(back, seasonFrom))) { d ->
-            signups = d.map { Signup(it.id, it.data) }
-            updateWidget()
-        }
+        watchSignups()
         listen("attendance", db.collection("attendance").whereEqualTo("uid", uid)) { d -> myMarks = d.map { Mark(it.id, it.data) } }
         listen("actionItems", db.collection("actionItems")) { d -> actionItems = d.map { ActionItem(it.id, it.data) } }
         // Your private answers (only you and leads can read them): whether a signup counts as a female adult.
@@ -496,6 +496,37 @@ class AppModel(val context: Context) {
         teamRegs.forEach { it.remove() }
         teamRegs.clear()
         arrivalsDay = ""
+        signupsReg?.remove(); signupsReg = null
+        signupsFromDay = ""; signupHistory = false
+    }
+
+    /** Signups, like the website (mod-app signupsFromDay): only the last 21 days and everything ahead load on open, since
+     *  the whole season's (several hundred) were most of what every open read and ran the database out of its daily quota
+     *  (2026-12-06). A page showing an older meeting calls [needSignups], and then the website's window loads: the last
+     *  150 days, or the season's start if that's earlier. Re-pointed each day when the app comes back. */
+    val recentSignupsFrom get() = Day.inDays(-SIGNUP_RECENT_DAYS)
+    fun watchSignups() {
+        if (teamRegs.isEmpty()) return
+        val from = if (signupHistory) minOf(Day.inDays(-150), seasonFrom) else recentSignupsFrom
+        if (from == signupsFromDay) return
+        signupsFromDay = from
+        signupsReg?.remove()
+        signupsReg = db.collection("signups").whereGreaterThanOrEqualTo("date", from).addSnapshotListener { snap, err ->
+            if (err != null) { Log.w(TAG, "listener signups: ${err.message}"); return@addSnapshotListener }
+            val docs = snap?.documents?.filterIsInstance<QueryDocumentSnapshot>() ?: return@addSnapshotListener
+            signups = docs.map { Signup(it.id, it.data) }
+            updateWidget()
+            loaded = loaded + "signups"
+        }
+    }
+    /** A page is showing a meeting from this day: load older signups if it's before the recent window. */
+    fun needSignups(day: String) {
+        if (signupHistory || demo || day.isEmpty() || day >= recentSignupsFrom) return
+        signupHistory = true
+        scope.launch { watchSignups() } // not in the middle of drawing
+    }
+    fun needSignupsFor(meetingId: String) {
+        if (!signupHistory) needSignups(shift(meetingId)?.date.orEmpty())
     }
 
     private fun stopAll() {

@@ -35,7 +35,6 @@ sealed class Screen {
     data object Reports : Screen()
     data object Blocked : Screen()
     data object RequireUpdate : Screen()
-    data object Online : Screen()
     data object SendNotification : Screen()
     data object PeopleNotifications : Screen()
     data class PersonNotifications(val id: String) : Screen()

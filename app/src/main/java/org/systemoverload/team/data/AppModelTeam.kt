@@ -35,7 +35,7 @@ fun AppModel.upcomingShifts(weeks: Int): List<Shift> {
     return ids.mapNotNull { shift(it) }.sortedWith(compareBy<Shift> { it.date }.thenBy { it.start })
 }
 
-fun AppModel.signupsFor(id: String) = signups.filter { it.meetingId == id }
+fun AppModel.signupsFor(id: String): List<Signup> { needSignupsFor(id); return signups.filter { it.meetingId == id } }
 fun AppModel.amGoing(id: String) = signups.any { it.meetingId == id && it.uid == uid }
 
 fun AppModel.coverage(sh: Shift, list: List<Signup>): Coverage {

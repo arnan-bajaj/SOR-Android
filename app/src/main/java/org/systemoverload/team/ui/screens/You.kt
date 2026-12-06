@@ -40,7 +40,7 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var wrappedOpen by remember { mutableStateOf<Season?>(null) }
-    LaunchedEffect(Unit) { M.wantReports(); M.wantPresence() }
+    LaunchedEffect(Unit) { M.wantReports() }
     wrappedOpen?.let { WrappedStory(it) { wrappedOpen = null } }
     Page("You", back = false, large = true) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
@@ -86,7 +86,6 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
                 RowDivider(); NavRow("Archive", Icons.Default.Archive, Brand.gray) { nav.push(Screen.Archive) }
                 if (M.isHelperReviewer) { RowDivider(); NavRow("Helper Chats", Icons.Default.AutoAwesome, Brand.violet) { nav.push(Screen.HelperChats) } }
                 if (M.isAdmin) { RowDivider(); NavRow("Reports", Icons.Default.Report, Brand.orange, badge = if (M.openReports.isNotEmpty()) "${M.openReports.size} open" to Brand.orange else null) { nav.push(Screen.Reports) } }
-                if (M.isOwner) { RowDivider(); NavRow("Who's Online", Icons.Default.Sensors, Brand.green, badge = "${M.presence.count { it.isOnNow(System.currentTimeMillis().toDouble()) }} now" to Brand.green) { nav.push(Screen.Online) } }
                 if (M.isOwner) { RowDivider(); NavRow("Send a Notification", Icons.AutoMirrored.Filled.Send, Brand.blue) { nav.push(Screen.SendNotification) } }
                 if (M.isOwner) { RowDivider(); NavRow("People's Notifications", Icons.Default.NotificationsActive, Brand.red) { nav.push(Screen.PeopleNotifications) } }
                 if (M.isOwner) { RowDivider(); NavRow("Require an Update", Icons.Default.SystemUpdate, Brand.violet) { nav.push(Screen.RequireUpdate) } }

@@ -1,8 +1,7 @@
 package org.systemoverload.team
 
 import android.content.Intent
-import org.systemoverload.team.data.presenceStart
-import org.systemoverload.team.data.presenceStop
+import org.systemoverload.team.data.presenceOpened
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -44,12 +43,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         model.refreshCalendarOnResume()
-        model.presenceStart()
-    }
-
-    override fun onPause() {
-        super.onPause()
-        model.presenceStop()
+        model.presenceOpened()
     }
 
     /** A team.systemoverload.org link, or a tapped notification (the bot puts the website path in `path`). */

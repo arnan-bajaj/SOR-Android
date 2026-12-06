@@ -351,6 +351,7 @@ val AppModel.rosterPeople: List<Who> get() = roster.filter { it.active }.sortedB
 /** Add someone's list: the roster, plus anyone signed up for this meeting who isn't on it (an account that
  *  signed itself up, or a roster entry since removed), so a lead can unselect them. */
 fun AppModel.pickerPeople(meetingId: String): List<Who> {
+    needSignupsFor(meetingId)
     val people = rosterPeople.toMutableList()
     for (s in signups.filter { it.meetingId == meetingId }) {
         if (people.any { it.key == s.uid || (s.rosterId.isNotEmpty() && it.rosterId == s.rosterId) }) continue
@@ -361,8 +362,10 @@ fun AppModel.pickerPeople(meetingId: String): List<Who> {
 }
 
 /** The signup that is this person's, by account or roster entry. */
-fun AppModel.signupOf(w: Who, meetingId: String): Signup? =
-    signups.firstOrNull { it.meetingId == meetingId && (it.uid == w.key || (w.rosterId.isNotEmpty() && it.rosterId == w.rosterId)) }
+fun AppModel.signupOf(w: Who, meetingId: String): Signup? {
+    needSignupsFor(meetingId)
+    return signups.firstOrNull { it.meetingId == meetingId && (it.uid == w.key || (w.rosterId.isNotEmpty() && it.rosterId == w.rosterId)) }
+}
 
 suspend fun AppModel.addToShift(w: Who, sh: Shift) {
     val id = "${sh.id}__${w.key}"
@@ -381,5 +384,6 @@ suspend fun AppModel.addToShift(w: Who, sh: Shift) {
 fun AppModel.refreshCalendarOnResume() {
     if (phase != AppModel.Phase.Ready || demo) return
     watchArrivals()
+    watchSignups() // a new day moves the recent window
     refreshCalendar(force = true)
 }

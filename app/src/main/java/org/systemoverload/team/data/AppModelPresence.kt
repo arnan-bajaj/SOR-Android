@@ -3,16 +3,14 @@ package org.systemoverload.team.data
 import android.os.Build
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.SetOptions
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import org.systemoverload.team.BuildConfig
 import org.systemoverload.team.model.*
 
 /** What the two owners can see about each phone running the app: presence/{uid}. Every signed-in phone writes only its own
- *  document (once a minute while the app is open, online=false when it leaves); only the two owners can read them. */
+ *  document, once each time the app comes to the front; only the two owners can read them (People's Notifications).
+ *  Who's Online, with a write every minute the app was open, was taken out on 2026-12-06 to spare the database's daily quota. */
 data class PresenceEntry(
     val id: String, val name: String, val platform: String, val version: String, val build: String, val device: String, val os: String,
     val push: Boolean, val online: Boolean, val lastSeen: Double, val opens: Int, val days: Map<String, Int>,
@@ -29,10 +27,8 @@ data class PresenceEntry(
     val daysActive get() = days.values.count { it > 0 }
 }
 
-private var presenceJob: Job? = null
-
-/** [opened] counts a new open; [tick] adds a minute to today's activity. */
-suspend fun AppModel.setPresence(online: Boolean, opened: Boolean = false, tick: Boolean = false) {
+/** [opened] counts a new open. */
+suspend fun AppModel.setPresence(online: Boolean, opened: Boolean = false) {
     if (demo || phase != AppModel.Phase.Ready || uid.isEmpty()) return
     val data = mutableMapOf<String, Any>(
         "uid" to uid, "name" to (profile?.name ?: authName), "platform" to "android", "version" to version,
@@ -40,27 +36,15 @@ suspend fun AppModel.setPresence(online: Boolean, opened: Boolean = false, tick:
         "push" to pushAllowed, "online" to online, "lastSeen" to nowMs,
     )
     if (opened) data["opens"] = FieldValue.increment(1)
-    if (tick) data["days"] = mapOf(Day.iso() to FieldValue.increment(1))
     runCatching { db.document("presence/$uid").set(data, SetOptions.merge()).await() }
 }
 
-/** Call when the app comes to the front: says "here" now and every minute until [presenceStop]. */
-fun AppModel.presenceStart() {
-    presenceJob?.cancel()
-    presenceJob = scope.launch {
-        var first = true
-        while (isActive) { setPresence(true, opened = first, tick = !first); first = false; delay(60_000) }
-    }
+/** Call when the app comes to the front: one write, nothing after. */
+fun AppModel.presenceOpened() {
+    scope.launch { setPresence(true, opened = true) }
 }
 
-fun stopPresenceUpdates() { presenceJob?.cancel(); presenceJob = null }
-
-fun AppModel.presenceStop() {
-    stopPresenceUpdates()
-    scope.launch { setPresence(false) }
-}
-
-/** The two owners only: everyone's presence, newest first. */
+/** The two owners only: everyone's presence, newest first (People's Notifications reads whether their phone allows them). */
 fun AppModel.wantPresence() {
     if (!isOwner) return
     lazyListen("presence", db.collection("presence")) { d -> presence = d.map { PresenceEntry(it.id, it.data ?: emptyMap()) }.sortedByDescending { it.lastSeen } }

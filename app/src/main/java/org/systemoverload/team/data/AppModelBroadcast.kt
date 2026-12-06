@@ -42,6 +42,5 @@ fun AppModel.setPush(kind: PushKind, on: Boolean, person: Person) {
 
 /** Deleting an account: what Who's Online kept about this phone goes too. */
 suspend fun AppModel.forgetPresence(me: String) {
-    stopPresenceUpdates()
     runCatching { db.document("presence/$me").delete().await() }
 }

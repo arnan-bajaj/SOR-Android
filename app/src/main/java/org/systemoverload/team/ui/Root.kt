@@ -209,7 +209,6 @@ fun ScreenContent(s: Screen) {
         Screen.Reports -> ReportsScreen()
         Screen.Blocked -> BlockedPeopleScreen()
         Screen.RequireUpdate -> RequireUpdateScreen()
-        Screen.Online -> OnlineNowScreen()
         Screen.SendNotification -> SendNotificationScreen()
         Screen.PeopleNotifications -> PeopleNotificationsScreen()
         is Screen.PersonNotifications -> PersonNotificationsScreen(s.id)
