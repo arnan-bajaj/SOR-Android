@@ -252,7 +252,8 @@ class AppModel(val context: Context) {
         val now = nowMs.toDouble()
         return events.firstOrNull { !it.allDay && !(shift(it.id)?.online ?: (it.mode == "online")) && !isCancelled(it) && it.start - 3_600_000 <= now && now <= it.end }
     }
-    val imHere: Boolean get() = arrivals.any { it.id == "${Day.iso()}__$uid" }
+    /** Just pressed "I'm here": the button rests for 15 seconds (the website's COOLDOWN_MS), then you can press it again. */
+    var imHere by mutableStateOf(false)
     /** The volunteer sheet parents and mentors sign up on, from settings/signupSheet (admins set it on the website;
      *  the Slack bot copies the names onto the board every 10 minutes). */
     val signupSheetURL: String? get() = settings["signupSheet"]?.str("url")?.takeIf { it.startsWith("https://docs.google.com/spreadsheets/d/") }
@@ -596,12 +597,21 @@ class AppModel(val context: Context) {
     /** "I'm here": one document per person per day (mod-arrivals announceArrival). The meeting-room Monitor rings for it. */
     suspend fun announceArrival() {
         val day = Day.iso()
-        val doc = mapOf("uid" to uid, "name" to (profile?.name ?: authName), "photoURL" to authPhoto, "day" to day, "at" to nowMs)
-        if (demo) { arrivals = listOf(Arrival("${day}__$uid", doc)) + arrivals; toast = "The team knows you're here."; return }
+        val id = "${day}__$uid"
+        // first: when they got here today, so pressing it again later can't make them late (like the website)
+        val first = arrivals.firstOrNull { it.id == id }?.first?.toLong() ?: nowMs
+        val doc = mapOf("uid" to uid, "name" to (profile?.name ?: authName), "photoURL" to authPhoto, "day" to day, "at" to nowMs, "first" to first)
+        if (demo) { arrivals = listOf(Arrival(id, doc)) + arrivals.filter { it.id != id }; toast = "The team knows you're here."; restHere(); return }
         try {
-            db.document("arrivals/${day}__$uid").set(doc).await()
+            db.document("arrivals/$id").set(doc).await()
             toast = "The team knows you're here."
+            restHere()
         } catch (e: Exception) { toast = friendly(e) }
+    }
+
+    private fun restHere() {
+        imHere = true
+        scope.launch { kotlinx.coroutines.delay(15_000); imHere = false }
     }
 
     // Deleting your account

@@ -112,8 +112,9 @@ data class Season(val id: String, val name: String, val start: String, val end: 
     }
 }
 
-data class Arrival(val id: String, val uid: String, val name: String, val photoURL: String, val at: Double) {
-    constructor(id: String, d: Doc) : this(id, d.str("uid"), d.str("name"), d.str("photoURL"), d.num("at"))
+/** `first`: when they first got here today; pressing "I'm here" again later moves `at`, not this. */
+data class Arrival(val id: String, val uid: String, val name: String, val photoURL: String, val at: Double, val first: Double = at) {
+    constructor(id: String, d: Doc) : this(id, d.str("uid"), d.str("name"), d.str("photoURL"), d.num("at"), d.num("first").takeIf { it > 0 } ?: d.num("at"))
 }
 
 // Days
