@@ -280,8 +280,21 @@ fun fmtScore(v: Double): String = if (v % 1.0 == 0.0) v.toLong().toString() else
 
 // Agendas (hangar agendas copied from Slack)
 
+/** Hangar agendas, plus the Board, Build Committee and Operations agendas (also on Action Items), like the website's Meetings › Agendas tabs. */
 @Composable
 private fun AgendasPage() {
+    var kind by rememberSaveable { mutableStateOf("hangar") }
+    val kinds = listOf("hangar" to "Hangar") + Track.entries.filter { it != Track.board || M.canSeeBoardRoom }
+        .map { it.name to when (it) { Track.build -> "Build Com."; Track.ops -> "Ops"; else -> it.label } }
+    Column(Modifier.fillMaxSize()) {
+        Segmented(kinds, kind, Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) { kind = it }
+        val track = Track.entries.firstOrNull { it.name == kind }
+        if (track != null) AgendaDocsList(track) else HangarAgendas()
+    }
+}
+
+@Composable
+private fun HangarAgendas() {
     val nav = LocalNav.current
     LaunchedEffect(Unit) { M.wantAgendas() }
     val list = M.seasonAgendas

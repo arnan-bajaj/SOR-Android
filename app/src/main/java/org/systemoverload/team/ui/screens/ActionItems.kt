@@ -44,16 +44,18 @@ fun ActionItemsScreen(boardRoom: Boolean = false, startTrack: Track = Track.boar
     var part by rememberSaveable { mutableStateOf("todos") }
     var showDone by rememberSaveable { mutableStateOf(false) }
     Page(if (boardRoom) "Board Room" else "Action Items", tint = Brand.teal, actions = {
-        IconButton(onClick = { showDone = !showDone }) { Icon(if (showDone) Icons.Default.Visibility else Icons.Default.VisibilityOff, if (showDone) "Hide done" else "Show done") }
-        if (if (boardRoom) M.isBoardMember else M.canEdit) IconButton(onClick = { nav.push(Screen.NewActionItem(if (boardRoom) Track.board else track, boardRoom)) }) { Icon(Icons.Default.Add, "New action item") }
+        if (boardRoom || track != Track.ops) IconButton(onClick = { showDone = !showDone }) { Icon(if (showDone) Icons.Default.Visibility else Icons.Default.VisibilityOff, if (showDone) "Hide done" else "Show done") }
+        if (if (boardRoom) M.isBoardMember else M.canEdit && track != Track.ops) IconButton(onClick = { nav.push(Screen.NewActionItem(if (boardRoom) Track.board else track, boardRoom)) }) { Icon(Icons.Default.Add, "New action item") }
     }) {
         if (!boardRoom) {
             Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Segmented(Track.entries.map { it to it.label }, track) { track = it; if (it == Track.ops && part == "reminders") part = "todos" }
-                Segmented(listOf("todos" to "To-dos", "agendas" to "Agendas") + if (track != Track.ops) listOf("reminders" to "Reminders") else emptyList(), part) { part = it } // Operations has no Slack channel
+                // Operations has no action items and no Slack channel (the website, 2026-12-06): just its agenda
+                if (track != Track.ops) Segmented(listOf("todos" to "To-dos", "agendas" to "Agendas", "reminders" to "Reminders"), part) { part = it }
             }
         }
         when {
+            !boardRoom && track == Track.ops -> AgendaDocsList(Track.ops)
             boardRoom || part == "todos" -> ItemList(boardRoom, track, showDone)
             part == "agendas" -> AgendaDocsList(track)
             else -> TeamReminders(track)
@@ -126,7 +128,7 @@ fun NewActionItemScreen(startTrack: Track, confidential: Boolean) {
                 PlainField(text, { text = it }, "What needs doing?", style = T.title3)
             }
             FormSection {
-                if (!confidential) { ChoiceRow("Meeting", track, Track.entries.map { it to it.label }) { track = it }; RowDivider() }
+                if (!confidential) { ChoiceRow("Meeting", track, Track.entries.filter { it != Track.ops }.map { it to it.label }) { track = it }; RowDivider() }
                 ValueRow("Who", if (owners.isEmpty()) "You" else owners.mapNotNull { M.person(it)?.firstName }.joinToString(", "), { picking = true })
                 RowDivider()
                 DayRow("Due date", due, addDefault = { Day.inDays(7) }) { due = it }
