@@ -28,12 +28,7 @@ data class CalEvent(
     val isNotCompeting: Boolean get() = title.contains("not competing", ignoreCase = true)
     val isHangar: Boolean get() = title.contains("hangar", ignoreCase = true)
     /** trackFromTitle in mod-state */
-    val track: String get() = when {
-        title.contains("build committee", ignoreCase = true) -> "build"
-        BOARD_RE.containsMatchIn(title) -> "board"
-        title.contains("operations", ignoreCase = true) -> "ops"
-        else -> ""
-    }
+    val track: String get() = trackOf(title)
 
     /** "6:00 – 9:00 PM", "All day", "Mar 6 – Mar 8" */
     val whenLabel: String get() {
@@ -59,6 +54,13 @@ data class CalEvent(
     }
 
     companion object {
+        /** trackFromTitle in mod-state, for any title (an agenda's too). */
+        fun trackOf(title: String): String = when {
+            title.contains("build committee", ignoreCase = true) -> "build"
+            BOARD_RE.containsMatchIn(title) -> "board"
+            title.contains("operations", ignoreCase = true) -> "ops"
+            else -> ""
+        }
         /** For a title alone (Wrapped reads meetings from attendance marks, which keep only the title). */
         fun isCompetition(title: String) = COMPETITION_RE.containsMatchIn(title)
         private val COMPETITION_RE = Regex(

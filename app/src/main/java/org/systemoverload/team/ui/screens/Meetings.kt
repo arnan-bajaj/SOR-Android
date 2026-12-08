@@ -421,7 +421,48 @@ fun MeetingDetailScreen(eventId: String) {
                 People("Leadership", list.filter { !it.isAdult && it.leader })
                 People("Students", list.filter { !it.isAdult && !it.leader })
             }
+            MeetingAgendaSection(event)
             if (event.description.isNotEmpty()) FormSection("Details") { SelectionContainer { Text(event.description, modifier = Modifier.padding(14.dp)) } }
+        }
+    }
+}
+
+/** The meeting's agenda, under who's coming: what was posted in Slack for the day, and for a Board, Build Committee or
+ *  Operations meeting its agenda document or Google Doc. Nothing when there isn't one yet. */
+@Composable
+private fun MeetingAgendaSection(event: CalEvent) {
+    val nav = LocalNav.current
+    val context = LocalContext.current
+    LaunchedEffect(event.id) { M.wantMeetingAgendas(event) }
+    val a = M.agendasFor(event)
+    if (a.isEmpty) return
+    FormSection("Agenda") {
+        var first = true
+        fun gap() = if (first) { first = false; false } else true
+        a.slack.forEach { ag ->
+            if (gap()) RowDivider()
+            Column(Modifier.fillMaxWidth().clickable { nav.push(Screen.Agenda(ag.id)) }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(ag.title, style = T.bodyMedium)
+                if (ag.authorName.isNotEmpty()) Text(ag.authorName, style = T.caption, color = P.secondary)
+                Text(AgendaText.plain(ag.body), style = T.sub, color = P.secondary, maxLines = 4)
+            }
+        }
+        a.docs.forEach { d ->
+            if (gap()) RowDivider()
+            Column(Modifier.fillMaxWidth().clickable { nav.push(Screen.AgendaDoc(d.id, d.track == Track.board.name)) }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("${Track.of(d.track)?.label ?: "Meeting"} agenda", style = T.bodyMedium)
+                val n = d.items.size
+                Text(if (n == 0) "No topics yet" else "$n topic${if (n == 1) "" else "s"}${if (d.totalMinutes > 0) " · ${d.totalMinutes} min" else ""}", style = T.caption, color = P.secondary)
+                d.items.take(5).forEach { Text("• ${it.topic}${if (it.who.isEmpty()) "" else " (${it.who})"}", style = T.sub, color = P.secondary, maxLines = 1) }
+                if (n > 5) Text("+ ${n - 5} more", style = T.caption, color = P.tertiary)
+            }
+        }
+        a.google.forEach { g ->
+            if (gap()) RowDivider()
+            FormRow(onClick = { openUrl(context, g.url) }) {
+                Icon(Icons.Default.Description, null, tint = P.accent)
+                Text(g.title.ifEmpty { "Agenda (Google Doc)" }, color = P.accent)
+            }
         }
     }
 }

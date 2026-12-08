@@ -249,6 +249,27 @@ fun AppModel.docsFor(track: Track): Pair<List<AgendaDoc>, List<GoogleDoc>> =
     if (track == Track.board) boardAgendaDocs to boardGoogleDocs
     else agendaDocs.filter { it.track == track.name } to googleDocs.filter { it.track == track.name }
 
+/** What's planned for one meeting, in its page under who's coming (agendaBlockHTML / trackAgendaHTML on the website):
+ *  Slack agendas posted for that day, and for a Board, Build Committee or Operations meeting its agenda document or Google Doc. */
+data class MeetingAgendas(val slack: List<Agenda>, val docs: List<AgendaDoc>, val google: List<GoogleDoc>) {
+    val isEmpty: Boolean get() = slack.isEmpty() && docs.isEmpty() && google.isEmpty()
+}
+
+fun AppModel.agendasFor(event: CalEvent): MeetingAgendas {
+    val track = event.track
+    val slack = agendas.filter { a -> !a.removed && event.dayKey in a.dates.ifEmpty { listOf(a.date) } && CalEvent.trackOf(a.title) == track }
+    val t = Track.of(track)
+    if (t == null || (t == Track.board && !canSeeBoardRoom)) return MeetingAgendas(slack, emptyList(), emptyList())
+    val (docs, google) = docsFor(t)
+    return MeetingAgendas(slack, docs.filter { it.date == event.dayKey }, google.filter { it.date == event.dayKey && it.url.isNotEmpty() })
+}
+
+/** Loads what agendasFor reads. */
+fun AppModel.wantMeetingAgendas(event: CalEvent) {
+    wantAgendas()
+    if (event.track.isNotEmpty()) wantAgendaDocs()
+}
+
 // The team's attendance (Analytics)
 
 fun AppModel.wantTeamAttendance() {

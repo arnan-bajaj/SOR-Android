@@ -191,9 +191,10 @@ enum class MarkStatus(val label: String, val value: Double) {
 data class Agenda(
     val id: String, val title: String, val body: String, val date: String, val subteamIds: List<String>,
     val authorName: String, val permalink: String, val removed: Boolean, val taskIds: List<String>,
+    val dates: List<String> = emptyList(), // a multi-day agenda's days (agendasOn in mod-agendas)
 ) {
     constructor(id: String, d: Doc) : this(id, d.str("title"), d.str("body"), d.str("date"), d.strs("subteamIds"), d.str("authorName"),
-        d.str("permalink"), d.bool("removed"), d.strs("taskIds"))
+        d.str("permalink"), d.bool("removed"), d.strs("taskIds"), d.strs("dates"))
 }
 
 enum class Track(val label: String) {
