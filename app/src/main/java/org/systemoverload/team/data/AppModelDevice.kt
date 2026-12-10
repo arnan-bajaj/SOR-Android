@@ -258,6 +258,30 @@ suspend fun AppModel.addTeamReminder(text: String, track: Track, at: java.time.L
     db.collection("teamReminders").add(data).await()
 }
 
+/** Defer: move a reminder to another day at the same time (deferNote in index.html). A sent one posts again then,
+ *  since the bot posts whenever sentFor isn't the current sendAt. The rules let only date, time and sendAt change. */
+fun AppModel.deferTeamReminder(r: TeamReminder, day: String) {
+    val time = r.time.ifEmpty { "09:00" }
+    val at = try { java.time.LocalDateTime.of(java.time.LocalDate.parse(day), java.time.LocalTime.parse(time)) } catch (e: Exception) { return }
+    val sendAt = at.atZone(Day.zone).toInstant().toEpochMilli()
+    if (sendAt <= nowMs + 60_000) { toast = "Pick a day that hasn't passed yet."; return }
+    val msg = "The bot will post it ${Day.fmt(at.toLocalDate(), "EEEE, MMM d")} at ${at.toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("h:mm a"))}."
+    if (demo) { teamReminders = teamReminders.map { if (it.id == r.id) it.copy(date = day, time = time, sendAt = sendAt.toDouble()) else it }; toast = msg; return }
+    db.document("teamReminders/${r.id}").update(mapOf("date" to day, "time" to time, "sendAt" to sendAt))
+        .addOnSuccessListener { toast = msg }.addOnFailureListener { toast = AppModel.friendly(it) }
+}
+
+/** The days Defer offers: from the reminder's own day, or today once that has passed or it went out. */
+fun AppModel.deferChoices(r: TeamReminder): List<Pair<String, String>> {
+    val today = Day.iso()
+    val from = if (!r.sent && r.date > today) r.date else today
+    val base = Day.date(from) ?: return emptyList()
+    val rel = from == today
+    return listOf(1L to (if (rel) "Tomorrow" else "1 day later"), 3L to (if (rel) "In 3 days" else "3 days later"),
+        7L to (if (rel) "In a week" else "1 week later"), 14L to (if (rel) "In 2 weeks" else "2 weeks later"))
+        .map { (n, label) -> label to base.plusDays(n).toString() }
+}
+
 fun AppModel.deleteTeamReminder(r: TeamReminder) {
     if (demo) { teamReminders = teamReminders.filter { it.id != r.id }; return }
     db.document("teamReminders/${r.id}").delete().addOnFailureListener { toast = AppModel.friendly(it) }

@@ -217,8 +217,8 @@ fun TeamReminders(track: Track) {
     LaunchedEffect(Unit) { M.wantTeamReminders() }
     val now = nowMs.toDouble()
     val mine = M.teamReminders.filter { it.track == track.name }
-    val upcoming = mine.filter { it.sentAt == 0.0 && it.sendAt > now - 7 * 86_400_000 }.sortedBy { it.sendAt }
-    val sent = mine.filter { it.sentAt > 0 }.sortedByDescending { it.sendAt }.take(10)
+    val upcoming = mine.filter { !it.sent && it.sendAt > now - 7 * 86_400_000 }.sortedBy { it.sendAt }
+    val sent = mine.filter { it.sent }.sortedByDescending { it.sendAt }.take(10)
     val channel = M.reminderChannel(track)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(bottom = 24.dp)) {
         if (M.canEdit) FormSection("New",
@@ -266,18 +266,28 @@ fun TeamReminders(track: Track) {
 @Composable
 private fun ReminderRow(r: TeamReminder, faded: Boolean = false) {
     var menu by remember { mutableStateOf(false) }
+    var pickingDay by remember { mutableStateOf(false) }
     val canDelete = M.isLead || r.createdBy == M.uid
     Box {
-        Column(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { if (canDelete) menu = true }).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxWidth().combinedClickable(onClick = { if (canDelete) menu = true }, onLongClick = { if (canDelete) menu = true }).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(r.text, style = T.body, color = if (faded) P.secondary else P.text)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(if (r.sentAt > 0) Icons.Default.CheckCircle else Icons.Default.Schedule, null, Modifier.size(14.dp), tint = P.secondary)
+                Icon(if (r.sent) Icons.Default.CheckCircle else Icons.Default.Schedule, null, Modifier.size(14.dp), tint = P.secondary)
                 Text(Day.fmtMs(r.sendAt, "EEE, MMM d, h:mm a") + (M.person(r.createdBy)?.let { " · ${it.firstName}" } ?: ""), style = T.caption, color = P.secondary)
             }
         }
         DropdownMenu(menu, { menu = false }) {
+            Text(if (r.sent) "Remind again" else "Defer", style = T.caption, color = P.secondary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+            M.deferChoices(r).forEach { (label, day) ->
+                DropdownMenuItem(text = { Text("$label · ${Day.fmt(day, "EEE, MMM d")}") }, leadingIcon = { Icon(Icons.Default.Schedule, null) },
+                    onClick = { menu = false; M.deferTeamReminder(r, day) })
+            }
+            DropdownMenuItem(text = { Text("Another day…") }, leadingIcon = { Icon(Icons.Default.DateRange, null) },
+                onClick = { menu = false; pickingDay = true })
+            HorizontalDivider()
             DropdownMenuItem(text = { Text("Delete", color = Brand.red) }, leadingIcon = { Icon(Icons.Default.Delete, null, tint = Brand.red) },
                 onClick = { menu = false; M.deleteTeamReminder(r) })
         }
     }
+    if (pickingDay) DayPickerDialog(maxOf(r.date, Day.inDays(1)), { pickingDay = false }) { M.deferTeamReminder(r, it) }
 }

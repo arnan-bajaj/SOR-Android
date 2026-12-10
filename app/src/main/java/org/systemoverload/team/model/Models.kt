@@ -260,9 +260,11 @@ data class RosterPerson(val id: String, val name: String, val kind: String, val 
 /** A note the Slack bot posts in the Board's or Build Committee's channel on a date (teamReminders/{id}). */
 data class TeamReminder(
     val id: String, val text: String, val track: String, val date: String, val time: String, val createdBy: String,
-    val sendAt: Double, val sentAt: Double,
+    val sendAt: Double, val sentAt: Double, val sentFor: Double = 0.0,
 ) {
-    constructor(id: String, d: Doc) : this(id, d.str("text"), d.str("track"), d.str("date"), d.str("time"), d.str("createdBy"), d.num("sendAt"), d.num("sentAt"))
+    constructor(id: String, d: Doc) : this(id, d.str("text"), d.str("track"), d.str("date"), d.str("time"), d.str("createdBy"), d.num("sendAt"), d.num("sentAt"), d.num("sentFor"))
+    /** Posted for its current time. A deferred one (sendAt moved after it went out) is upcoming again, like noteSent on the website. */
+    val sent: Boolean get() = sentFor > 0 && sentFor == sendAt
 }
 
 /** Something a person reported (reports/{id}): anyone approved files one, only admins read and resolve them. */
