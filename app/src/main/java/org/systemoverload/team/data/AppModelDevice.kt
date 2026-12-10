@@ -271,15 +271,18 @@ fun AppModel.deferTeamReminder(r: TeamReminder, day: String) {
         .addOnSuccessListener { toast = msg }.addOnFailureListener { toast = AppModel.friendly(it) }
 }
 
-/** The days Defer offers: from the reminder's own day, or today once that has passed or it went out. */
+/** The days Defer offers (openDeferPop in index.html): Tomorrow, In 3 days… count from today, and only the ones
+ *  after the reminder's own day are offered. One further out than all of them gets the steps from its day ("1 week later"). */
 fun AppModel.deferChoices(r: TeamReminder): List<Pair<String, String>> {
     val today = Day.iso()
-    val from = if (!r.sent && r.date > today) r.date else today
-    val base = Day.date(from) ?: return emptyList()
-    val rel = from == today
-    return listOf(1L to (if (rel) "Tomorrow" else "1 day later"), 3L to (if (rel) "In 3 days" else "3 days later"),
-        7L to (if (rel) "In a week" else "1 week later"), 14L to (if (rel) "In 2 weeks" else "2 weeks later"))
-        .map { (n, label) -> label to base.plusDays(n).toString() }
+    val after = if (r.sent || r.date < today) today else r.date
+    val steps = listOf(Triple(1L, "Tomorrow", "1 day later"), Triple(3L, "In 3 days", "3 days later"),
+        Triple(7L, "In a week", "1 week later"), Triple(14L, "In 2 weeks", "2 weeks later"))
+    val t = Day.date(today) ?: return emptyList()
+    val fromToday = steps.map { it.second to t.plusDays(it.first).toString() }.filter { it.second > after }
+    if (fromToday.isNotEmpty()) return fromToday
+    val a = Day.date(after) ?: return emptyList()
+    return steps.map { it.third to a.plusDays(it.first).toString() }
 }
 
 fun AppModel.deleteTeamReminder(r: TeamReminder) {
