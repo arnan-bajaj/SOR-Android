@@ -206,12 +206,14 @@ data class ActionItem(
     val id: String, val text: String, val ownerUids: List<String>, val dueDate: String, val done: Boolean, val track: String,
     val meetingId: String, val assignedOn: String, val createdBy: String, val createdAt: Double, val seasonId: String,
     val confidential: Boolean, val reminders: List<Int>, val promotedTaskId: String,
+    val doneBy: String = "", val doneByName: String = "", val doneAt: Double = 0.0,
 ) {
     constructor(id: String, d: Doc, confidential: Boolean = false) : this(
         id, d.str("text"),
         d.strs("ownerUids").ifEmpty { if (d.str("ownerUid").isEmpty()) emptyList() else listOf(d.str("ownerUid")) },
         d.str("dueDate"), d.bool("done"), d.str("track"), d.str("meetingId"), d.str("assignedOn"), d.str("createdBy"), d.num("createdAt"),
         d.str("seasonId").ifEmpty { Season.HOME }, confidential || d.bool("confidential"), d.ints("reminders"), d.str("promotedTaskId"),
+        d.str("doneBy"), d.str("doneByName"), d.num("doneAt"),
     )
     val path: String get() = "${if (confidential) "privateActionItems" else "actionItems"}/$id"
     /** assignedDay in mod-views: assignedOn, else the day it was added. */

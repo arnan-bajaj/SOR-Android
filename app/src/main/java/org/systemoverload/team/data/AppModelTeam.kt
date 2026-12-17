@@ -137,13 +137,17 @@ val AppModel.myOpenActionItems: List<ActionItem> get() = actionItems
 fun AppModel.canChange(a: ActionItem) = if (a.confidential) isBoardMember else canEdit
 fun AppModel.canRemove(a: ActionItem) = if (a.confidential) isBoardMember else (isLead || (canEdit && a.createdBy == uid))
 
-fun AppModel.setDone(a: ActionItem, done: Boolean) = patch(a, mapOf("done" to done))
+/** Who ticked it off, and when (cleared when it's un-ticked): the same fields as the website. */
+fun AppModel.setDone(a: ActionItem, done: Boolean) = patch(a,
+    if (done) mapOf("done" to true, "doneBy" to uid, "doneByName" to (profile?.name ?: ""), "doneAt" to System.currentTimeMillis().toDouble())
+    else mapOf("done" to false, "doneBy" to null, "doneByName" to null, "doneAt" to null))
 
 fun AppModel.patch(a: ActionItem, p: Map<String, Any?>) {
     if (demo) {
         val base: Doc = mapOf("text" to a.text, "ownerUids" to a.ownerUids, "dueDate" to a.dueDate, "done" to a.done, "track" to a.track,
             "assignedOn" to a.assignedOn, "createdBy" to a.createdBy, "seasonId" to a.seasonId, "reminders" to a.reminders,
-            "promotedTaskId" to a.promotedTaskId, "meetingId" to a.meetingId, "createdAt" to a.createdAt)
+            "promotedTaskId" to a.promotedTaskId, "meetingId" to a.meetingId, "createdAt" to a.createdAt,
+            "doneBy" to a.doneBy, "doneByName" to a.doneByName, "doneAt" to a.doneAt)
         val item = ActionItem(a.id, base + p, a.confidential)
         if (a.confidential) privateActionItems = privateActionItems.map { if (it.id == a.id) item else it }
         else actionItems = actionItems.map { if (it.id == a.id) item else it }

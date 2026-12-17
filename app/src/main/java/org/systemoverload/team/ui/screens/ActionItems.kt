@@ -159,6 +159,12 @@ fun ActionItemDetailScreen(itemId: String, confidential: Boolean) {
                 RowDivider()
                 ToggleRow("Done", a.done, enabled = edit, icon = Icons.Default.CheckCircle) { M.setDone(a, it) }
             }
+            if (a.done && a.doneBy.isNotEmpty()) {
+                val who = M.person(a.doneBy)?.firstName ?: a.doneByName.split(" ").firstOrNull()?.ifEmpty { null } ?: "Someone"
+                val whenText = java.time.Instant.ofEpochMilli(a.doneAt.toLong()).atZone(java.time.ZoneId.systemDefault())
+                    .format(java.time.format.DateTimeFormatter.ofPattern("MMM d, h:mm a"))
+                Text("Ticked off by $who · $whenText", style = T.caption, color = P.secondary, modifier = Modifier.padding(horizontal = 32.dp, vertical = 2.dp))
+            }
             FormSection {
                 if (!confidential) { ChoiceRow("Meeting", Track.of(a.track) ?: Track.board, Track.entries.map { it to it.label }, edit) { M.patch(a, mapOf("track" to it.name)) }; RowDivider() }
                 FormRow(onClick = { picking = true }, enabled = edit) {
