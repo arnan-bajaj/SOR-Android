@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -107,11 +108,12 @@ private fun span(a: Int, b: Int): String = if (a == b) short(b) else {
     "${short(a)} – ${if (same) SeasonPlan.iso(b).takeLast(2).trimStart('0') else short(b)}"
 }
 
-/** "Held back to Jan 30 by Choose the final concept", or null when it's on time. */
+/** "5 days late, waiting on Choose the final concept", or null when it's on time. */
 private fun SeasonPlan.trouble(r: SeasonPlan.Row): String? {
     if (!r.late) return null
     val by = rows[r.by]
-    return if (r.heldBack && by != null) "Held back to ${short(r.finish)} by ${by.item.title}" else "Overdue since ${short(r.due!!)}"
+    val late = "${r.slip} day${if (r.slip == 1) "" else "s"} late"
+    return if (r.heldBack && by != null) "$late, waiting on ${by.item.title}" else late
 }
 
 @Composable
@@ -133,7 +135,7 @@ private fun weekday(day: Int) = Math.floorMod(day + 3, 7) // Monday is 0
 private fun ScheduleChart(plan: SeasonPlan) {
     val nav = LocalNav.current
     var folded by remember { mutableStateOf(M.prefs.getStringSet("timelineFolded", emptySet())!!.toSet()) }
-    var scale by remember { mutableStateOf(M.prefs.getInt("timelineScale", 9)) }
+    var zoom by remember { mutableStateOf(M.prefs.getString("timelineZoom", "season")!!) }
     val density = LocalDensity.current
     val rowH = 66.dp * maxOf(1f, density.fontScale)
     val headH = 46.dp
@@ -145,21 +147,23 @@ private fun ScheduleChart(plan: SeasonPlan) {
     val first = minOf(shown.minOfOrNull { it.start!! } ?: plan.today, plan.today) - 7
     val lo = first - weekday(first)
     val hi = listOfNotNull(shown.maxOfOrNull { maxOf(it.due!!, it.finish) }, nextComp, plan.today + 21).max() + 10
+    val fit = (LocalConfiguration.current.screenWidthDp - 32f) / (hi - lo) // the whole season, edge to edge
+    val scale = when (zoom) { "days" -> 26f; "weeks" -> maxOf(11f, fit); else -> fit }
     val width = ((hi - lo) * scale).dp
     val height = headH + rowH * items.size
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
-    fun todayAt(s: Int) = with(density) { maxOf(0f, (((plan.today - lo) * s).dp - 90.dp).toPx()).toInt() }
+    fun todayAt(s: Float) = with(density) { maxOf(0f, (((plan.today - lo) * s).dp - 90.dp).toPx()).toInt() }
     LaunchedEffect(scale, scroll.maxValue > 0) { scroll.scrollTo(todayAt(scale)) }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Segmented(listOf(26 to "Days", 9 to "Weeks", 4 to "Months"), scale, Modifier.weight(1f)) { scale = it; M.prefs.edit().putInt("timelineScale", it).apply() }
+            Segmented(listOf("season" to "Season", "weeks" to "Weeks", "days" to "Days"), zoom, Modifier.weight(1f)) { zoom = it; M.prefs.edit().putString("timelineZoom", it).apply() }
             OutlinedButton(onClick = { scope.launch { scroll.animateScrollTo(todayAt(scale)) } }) { Text("Today") }
         }
         Box(Modifier.fillMaxWidth().height(height).glass(20.dp).clip(RoundedCornerShape(20.dp))) {
             Box(Modifier.horizontalScroll(scroll).size(width, height)) {
-                Grid(lo, hi, scale, comps, plan.today, headH)
+                Grid(lo, hi, scale, comps, plan.today, headH, rowH, items.size)
                 items.forEachIndexed { i, l ->
                     val r = l?.let { plan.rows[it.id] } ?: return@forEachIndexed
                     Box(Modifier.offset(y = headH + rowH * i).size(width, rowH).clearAndSetSemantics {}.clickable { nav.push(Screen.PlanTask(r.item.id)) }) { Bar(plan, r, lo, scale, rowH) }
@@ -175,17 +179,21 @@ private fun ScheduleChart(plan: SeasonPlan) {
                 }
             }
         }
-        Caption("Tap a row to change its dates or what it waits on. Red means it can't make its date.")
+        Caption("Tap a row to change its dates or what it waits on. Red is how far it slips.")
     }
 }
 
+/** The dates at the top, and lines down the bars only: nothing runs through the words. */
 @Composable
-private fun Grid(lo: Int, hi: Int, scale: Int, comps: List<Int>, today: Int, headH: Dp) {
+private fun Grid(lo: Int, hi: Int, scale: Float, comps: List<Int>, today: Int, headH: Dp, rowH: Dp, rows: Int) {
     val measure = rememberTextMeasurer()
     val soft = P.secondary; val strong = P.text
     Canvas(Modifier.fillMaxSize()) {
         fun x(day: Int) = ((day - lo) * scale).dp.toPx()
-        fun line(day: Int, color: Color, w: Dp, from: Dp) = drawRect(color, Offset(x(day) - w.toPx() / 2, from.toPx()), Size(w.toPx(), size.height - from.toPx()))
+        fun line(day: Int, color: Color, w: Dp, from: Dp) {
+            drawRect(color, Offset(x(day) - w.toPx() / 2, from.toPx()), Size(w.toPx(), (headH - from).toPx()))
+            for (r in 1..rows) drawRect(color, Offset(x(day) - w.toPx() / 2, (headH + rowH * r - 26.dp).toPx()), Size(w.toPx(), 24.dp.toPx()))
+        }
         fun words(s: String, style: androidx.compose.ui.text.TextStyle, color: Color, at: Float, y: Dp, center: Boolean = true) {
             val m = measure.measure(s, style)
             val left = if (center) at - m.size.width / 2 else at
@@ -199,7 +207,7 @@ private fun Grid(lo: Int, hi: Int, scale: Int, comps: List<Int>, today: Int, hea
                 if (x(d) - lastTick >= 46.dp.toPx() && d != lo && kotlin.math.abs(x(d) - x(today)) > 34.dp.toPx()) { // not under the word Today
                      words(iso.takeLast(2).trimStart('0'), T.tiny, soft, x(d), 32.dp); lastTick = x(d) }
             }
-            if ((d == lo || iso.endsWith("-01")) && x(d) - lastMonth > 90.dp.toPx()) { words(Day.fmt(iso, "MMMM"), T.captionStrong, strong, x(d) + 6.dp.toPx(), 13.dp, center = false); lastMonth = x(d) }
+            if ((d == lo || iso.endsWith("-01")) && x(d) - lastMonth > 82.dp.toPx()) { words(Day.fmt(iso, "MMMM"), T.captionStrong, strong, x(d) + 6.dp.toPx(), 13.dp, center = false); lastMonth = x(d) }
         }
         comps.filter { it in lo until hi }.forEach { line(it, Brand.amber.copy(alpha = 0.55f), 1.5.dp, headH - 4.dp); words("🏆", T.tiny, Brand.amber, x(it), headH - 14.dp) }
         line(today, Brand.red.copy(alpha = 0.55f), 1.5.dp, headH - 4.dp)
@@ -209,10 +217,10 @@ private fun Grid(lo: Int, hi: Int, scale: Int, comps: List<Int>, today: Int, hea
 
 /** The bar under the title: what's planned, and in red how far it's really pushed. */
 @Composable
-private fun Bar(plan: SeasonPlan, r: SeasonPlan.Row, lo: Int, scale: Int, rowH: Dp) {
+private fun Bar(plan: SeasonPlan, r: SeasonPlan.Row, lo: Int, scale: Float, rowH: Dp) {
     val color = colorOf(r)
     val x = ((r.start!! - lo) * scale).dp
-    val w = maxOf(10, (r.due!! - r.start + 1) * scale).dp
+    val w = maxOf(10f, (r.due!! - r.start + 1) * scale).dp
     val y = rowH - 20.dp
     val goal = r.item.isGoal
     if (r.late && r.finish > r.due) Box(Modifier.offset(x, if (goal) y + 3.dp else y).size(((r.finish - r.start + 1) * scale).dp, if (goal) 6.dp else 12.dp)
@@ -223,7 +231,7 @@ private fun Bar(plan: SeasonPlan, r: SeasonPlan.Row, lo: Int, scale: Int, rowH: 
         Box(Modifier.offset(x, y + 3.dp).size(w, 6.dp).clip(CircleShape).background(color.copy(alpha = 0.3f)))
         Box(Modifier.offset(x, y + 3.dp).size(w * part, 6.dp).clip(CircleShape).background(color))
         Box(Modifier.offset(x + w - 7.dp, y - 0.5.dp).size(13.dp).rotate(45f).clip(RoundedCornerShape(3.dp)).background(if (r.item.done) Brand.green else if (r.late) Brand.red else color))
-    } else Box(Modifier.offset(x, y).size(w, 12.dp).clip(CircleShape).background(color.copy(alpha = if (r.item.done) 0.35f else 0.85f)))
+    } else Box(Modifier.offset(x, y).size(w, 12.dp).clip(CircleShape).background(color.copy(alpha = if (r.item.done) 0.3f else if ((M.task(r.item.id)?.columnId ?: "todo") != "todo") 1f else 0.55f)))
 }
 
 @Composable
@@ -243,7 +251,7 @@ private fun RowLabel(plan: SeasonPlan, l: SeasonPlan.Line, rowH: Dp, onFold: () 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     StateIcon(r, colorOf(r), 16.dp)
                     Text(r.item.title, style = if (r.item.isGoal) T.subStrong.copy(fontWeight = FontWeight.Bold) else T.sub.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        color = if (r.item.done) P.secondary else P.text, textDecoration = if (r.item.done || r.late) TextDecoration.LineThrough else null)
+                        color = if (r.item.done) P.secondary else P.text, textDecoration = if (r.item.done) TextDecoration.LineThrough else null)
                 }
                 Text(plan.trouble(r) ?: sub, style = T.caption, color = if (r.late) Brand.red else P.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
