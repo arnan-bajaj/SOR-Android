@@ -332,25 +332,7 @@ suspend fun AppModel.latestExportText(): Pair<String, String>? {
     return day to parts.joinToString("\n") { (it.data ?: emptyMap()).str("text") }
 }
 
-// Timeline
-
-data class Goal(val task: TaskItem, val parts: List<TaskItem>, val late: Boolean, val done: Int)
-
-/** The Pinboard's big notes: team goals, plus subteam priorities that aren't part of a team goal, in date order. */
-val AppModel.pinboardGoals: List<Goal> get() {
-    val live = tasks
-    val goals = live.filter { it.isGoal }
-    val inTeamGoal = goals.filter { it.subteamId == "goals" }.flatMap { it.childIds }.toSet()
-    val fortnight = nowMs - 14 * 86_400_000.0
-    val today = Day.iso()
-    return goals
-        .filter { (it.subteamId == "goals" || it.id !in inTeamGoal) && (!isDone(it) || it.updatedAt > fortnight) }
-        .sortedWith(compareBy<TaskItem> { it.dueDate.ifEmpty { "9999" } }.thenBy { it.position })
-        .map { g ->
-            val parts = g.childIds.mapNotNull { id -> live.firstOrNull { it.id == id } }
-            Goal(g, parts, !isDone(g) && g.dueDate.isNotEmpty() && g.dueDate < today, parts.count { isDone(it) })
-        }
-}
+// Timeline (the rest is in AppModelTimeline.kt)
 
 /** Running late: past its date, or waiting on something unfinished that's due after it (the Schedule's forecast, simplified). */
 fun AppModel.isLate(t: TaskItem): Boolean {

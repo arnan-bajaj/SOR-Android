@@ -67,6 +67,13 @@ fun AppModel.startDemo() {
             "createdBy" to "demo-you", "createdAt" to 0, "commentCount" to if (i == 0) 1 else 0,
         )
     }
+    // A plan for the Timeline: when each starts, and two that wait on another (cutting gussets is held up by the CAD)
+    fun also(id: String, vararg more: Pair<String, Any?>) { demoDocs[id] = demoDocs.getValue(id) + more }
+    mapOf(0 to 6, 1 to 4, 2 to 6, 3 to 3, 4 to 8, 5 to 2, 8 to 5).forEach { (i, before) -> also("t$i", "startDate" to day((seed[i].due ?: 0) - before)) }
+    also("t5", "blockedBy" to listOf("t4"))
+    also("t1", "blockedBy" to listOf("t0"))
+    demoDocs["g3"] = mapOf("title" to "Practice bot rebuilt", "subteamId" to "goals", "columnId" to "todo", "isGoal" to true, "childIds" to listOf("t4", "t5", "t1"),
+        "dueDate" to day(11), "priority" to "high", "position" to 2.0, "createdBy" to "demo-you", "createdAt" to 0)
     // A team goal made of three of those tasks, and a subteam priority
     demoDocs["g1"] = mapOf("title" to "Drivetrain ready for week 0", "subteamId" to "goals", "columnId" to "doing", "isGoal" to true, "childIds" to listOf("t0", "t3", "t8"),
         "dueDate" to day(10), "priority" to "high", "position" to 0.0, "createdBy" to "demo-you", "createdAt" to 0)
