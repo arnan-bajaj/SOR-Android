@@ -334,9 +334,5 @@ suspend fun AppModel.latestExportText(): Pair<String, String>? {
 
 // Timeline (the rest is in AppModelTimeline.kt)
 
-/** Running late: past its date, or waiting on something unfinished that's due after it (the Schedule's forecast, simplified). */
-fun AppModel.isLate(t: TaskItem): Boolean {
-    if (isDone(t) || t.effectiveDue.isEmpty()) return false
-    if (t.effectiveDue < Day.iso()) return true
-    return t.blockedBy.mapNotNull { task(it) }.any { !isDone(it) && it.effectiveDue.isNotEmpty() && it.effectiveDue >= t.effectiveDue }
-}
+/** Overdue: past its date and not done. The only thing that's ever red. */
+fun AppModel.isLate(t: TaskItem): Boolean = !isDone(t) && t.effectiveDue.isNotEmpty() && t.effectiveDue < Day.iso()

@@ -101,6 +101,8 @@ private fun TaskDetail(t: TaskItem) {
                 RowDivider()
                 ChoiceRow("Priority", t.priority, Priority.entries.map { it to it.label }, edit) { M.update(t, mapOf("priority" to it.name)) }
                 RowDivider()
+                DayRow("Start date", t.startDate, edit) { M.update(t, mapOf("startDate" to it)) }
+                RowDivider()
                 DayRow("Due", t.dueDate, edit, addLabel = "Add a due date", addDefault = { Day.inDays(7) }) { M.update(t, mapOf("dueDate" to it)) }
                 RowDivider()
                 FormRow(onClick = { picking = "owners" }, enabled = edit) {
@@ -116,8 +118,6 @@ private fun TaskDetail(t: TaskItem) {
             GoalSection(t, edit) { picking = "parts" }
             FormSection("Details") {
                 ValueRow("Backup", if (t.backupUids.isEmpty()) "Nobody" else t.backupUids.mapNotNull { M.person(it)?.firstName }.joinToString(", "), { picking = "backups" }, edit)
-                RowDivider()
-                DayRow("Start date", t.startDate, edit) { M.update(t, mapOf("startDate" to it)) }
                 if (t.dueDate.isNotEmpty() || t.newDueDate.isNotEmpty()) {
                     RowDivider()
                     DayRow("Second deadline", t.newDueDate, edit) { M.update(t, mapOf("newDueDate" to it)) }
@@ -209,10 +209,15 @@ private fun TaskDetail(t: TaskItem) {
     when (picking) {
         "owners" -> PeoplePicker("Owner", t.assigneeUids, { picking = null }) { M.update(t, mapOf("assigneeUids" to it)) }
         "backups" -> PeoplePicker("Backup", t.backupUids, { picking = null }) { M.update(t, mapOf("backupUids" to it)) }
-        "deps" -> TaskPicker("Blocked by", t.blockedBy, t.id, { picking = null }) { M.update(t, mapOf("blockedBy" to it)) }
-        "parts" -> TaskPicker("What it's made of", t.childIds, t.id, { picking = null }) { M.update(t, mapOf("childIds" to it)) }
+        "deps" -> TaskPicker("Blocked by", t.blockedBy, t.id, { picking = null }) { link(t, "blockedBy", it) }
+        "parts" -> TaskPicker("What it's made of", t.childIds, t.id, { picking = null }) { link(t, "childIds", it) }
     }
     reporting?.let { ReportSheet(it) { reporting = null } }
+}
+
+/** What it waits on, or a goal's steps. Two that wait on each other could never start. */
+private fun link(t: TaskItem, field: String, ids: List<String>) {
+    if (M.setLinks(t.id, field, ids) == null) M.toast = "That would go in a circle: one of those already waits for “${t.title}”."
 }
 
 /** "This is an overall goal": done automatically once every task in it is done. */

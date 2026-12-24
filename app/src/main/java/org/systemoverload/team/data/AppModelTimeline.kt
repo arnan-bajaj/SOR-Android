@@ -6,12 +6,13 @@ import java.util.UUID
 
 // The Timeline's plan and the changes people make to it. Every write is the website's (`mod-timeline` in index.html).
 
-/** This season's tasks as a plan: what's due when, and what's running late because of something else. */
+/** This season's tasks as a plan: what's on now, what's next and what has to be fixed. */
 val AppModel.seasonPlan: SeasonPlan get() = SeasonPlan(tasks.map {
-    SeasonPlan.Item(it.id, it.title, it.subteamId, it.startDate, it.dueDate, it.newDueDate, it.blockedBy, it.childIds, it.isGoal, isDone(it))
+    SeasonPlan.Item(it.id, it.title, it.subteamId, it.startDate, it.dueDate, it.newDueDate, it.blockedBy, it.childIds, it.isGoal, isDone(it),
+        it.columnId.isNotEmpty() && it.columnId != "todo", it.position, it.assigneeUids)
 }, SeasonPlan.day(Day.iso())!!)
 
-/** Business and Outreach, the subteams the Operations VP covers: on the Schedule only inside a goal with technical steps. */
+/** Business and Outreach, the subteams the Operations VP covers: on the Timeline only inside a goal with technical steps. */
 val AppModel.opsSubteams: Set<String> get() =
     settings["leadership"]?.docs("positions")?.firstOrNull { it.str("id") == "ovp" }?.strs("subteamIds").orEmpty().ifEmpty { listOf("biz", "media") }.toSet()
 
@@ -20,7 +21,7 @@ data class TaskChange(val id: String, val patch: Map<String, Any?>, val before: 
 
 private fun AppModel.change(id: String, patch: Map<String, Any?>): TaskChange? {
     val t = task(id) ?: return null
-    val was = mapOf("dueDate" to t.dueDate, "newDueDate" to t.newDueDate, "startDate" to t.startDate, "blockedBy" to t.blockedBy, "childIds" to t.childIds)
+    val was = mapOf("dueDate" to t.dueDate, "newDueDate" to t.newDueDate, "startDate" to t.startDate, "columnId" to t.columnId, "blockedBy" to t.blockedBy, "childIds" to t.childIds)
     return TaskChange(id, patch, was.filterKeys { it in patch })
 }
 
@@ -33,28 +34,24 @@ fun AppModel.applyChanges(changes: List<TaskChange>, undo: Boolean = false) {
     batch.commit().addOnFailureListener { toast = AppModel.friendly(it) }
 }
 
-/** New days for a task. Returns the change (for Undo) and how many later tasks it now holds up that it didn't before. */
+/**
+ * New days for a task, and for the steps after it that couldn't start on time any more. Returns the changes (for Undo) and how many
+ * later steps moved with it.
+ */
 fun AppModel.setDays(id: String, start: Int?, due: Int): Pair<List<TaskChange>, Int>? {
     val plan = seasonPlan
+    val r = plan.rows[id] ?: return null
     val c = change(id, plan.datePatch(id, start, due)) ?: return null
-    val was = plan.heldBehind(id).map { it.item.id }.toSet()
-    // The database's own copy can be a moment behind, so work the new plan out from the change itself
-    val held = plan.with(listOf(c)).heldBehind(id)
-    applyChanges(listOf(c))
-    return listOf(c) to if (held.any { it.item.id !in was }) held.size else 0
+    val later = if (r.item.isGoal) emptyList() else plan.later(id, start ?: due, due).mapNotNull { change(it.id, plan.datePatch(it.id, it.start, it.due)) }
+    applyChanges(listOf(c) + later)
+    return listOf(c) + later to later.size
 }
 
-/** Moves everything this task holds up to the days it can really happen. */
-fun AppModel.moveHeld(id: String, after: List<TaskChange>): List<TaskChange> {
-    val plan = seasonPlan.with(after)
-    return plan.heldBehind(id).mapNotNull { change(it.item.id, plan.datePatch(it.item.id, if (it.item.isGoal) null else it.from, it.finish)) }.also { applyChanges(it) }
+/** Into Done, from the Timeline's things to fix. */
+fun AppModel.markDone(id: String): List<TaskChange> {
+    val t = task(id) ?: return emptyList()
+    return listOfNotNull(change(id, mapOf("columnId" to doneColumnId, "prevColumnId" to t.columnId))).also { applyChanges(it) }
 }
-
-private fun SeasonPlan.with(changes: List<TaskChange>) = SeasonPlan(rows.values.map { r ->
-    changes.filter { it.id == r.item.id }.fold(r.item) { i, c ->
-        i.copy(dueDate = c.patch["dueDate"] as? String ?: i.dueDate, newDueDate = c.patch["newDueDate"] as? String ?: i.newDueDate, startDate = c.patch["startDate"] as? String ?: i.startDate)
-    }
-}, today)
 
 /** What it waits on, or a goal's steps. Null if that would go in a circle. */
 fun AppModel.setLinks(id: String, field: String, ids: List<String>): List<TaskChange>? {

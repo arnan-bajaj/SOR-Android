@@ -195,7 +195,6 @@ fun ScreenContent(s: Screen) {
         is Screen.ActionItems -> ActionItemsScreen(s.boardRoom, s.track)
         is Screen.ActionItem -> ActionItemDetailScreen(s.id, s.confidential)
         Screen.Timeline -> TimelineScreen()
-        is Screen.PlanTask -> PlanTaskScreen(s.id)
         Screen.NewGoal -> NewGoalScreen()
         is Screen.NewStep -> NewStepScreen(s.goalId)
         Screen.Archive -> ArchiveScreen()

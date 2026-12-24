@@ -21,7 +21,6 @@ sealed class Screen {
     data class ActionItems(val boardRoom: Boolean = false, val track: Track = Track.board) : Screen()
     data class ActionItem(val id: String, val confidential: Boolean) : Screen()
     data object Timeline : Screen()
-    data class PlanTask(val id: String) : Screen()
     data object NewGoal : Screen()
     data class NewStep(val goalId: String) : Screen()
     data object Archive : Screen()
