@@ -1,0 +1,73 @@
+# Builds the Android app on GitHub.
+# - Any branch: do the tests pass, and does the release version build? No keys involved.
+# - main, when versionName is one that isn't released yet: also signs the APK with the release key and publishes it as a
+#   GitHub release, which is where the app's own "Update" button downloads from. The key is in the "release" environment
+#   in the repo's settings. See README, "Release from GitHub".
+name: Android app
+on:
+  push:
+    paths: [app/**, gradle/**, tools/ci/**, build.gradle.kts, settings.gradle.kts, gradle.properties, release-notes.md, .github/workflows/android.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - run: ./tools/ci/build.sh 1
+
+  ready:
+    name: Release key
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release
+    outputs:
+      version: ${{ steps.version.outputs.new }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - name: Is this version new?
+        id: version
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V="$(./tools/ci/version.sh)"
+          TAGS="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')"
+          if grep -qxF "v$V" <<< "$TAGS"; then
+            echo "::warning::$V is already released, so nothing gets published. Raise versionName in app/build.gradle.kts to release."
+          else echo "new=$V" >> "$GITHUB_OUTPUT"; fi
+      - name: Does the key work?
+        if: steps.version.outputs.new
+        run: ./tools/ci/sign.sh
+        env: &key
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEY_PROPERTIES: ${{ secrets.ANDROID_KEY_PROPERTIES }}
+
+  release:
+    name: GitHub release
+    needs: [check, ready]
+    if: needs.ready.outputs.version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: release
+    concurrency: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      # The version code is minutes since 1970, like release.sh, so every APK installs over the one before it
+      - run: ./tools/ci/build.sh $(( $(date +%s) / 60 ))
+      - name: Sign
+        env: *key
+        run: ./tools/ci/sign.sh app/build/outputs/apk/release/app-release.apk sor-team.apk
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.ready.outputs.version }}
+        run: gh release create "v$V" sor-team.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "SOR Team $V" --notes-file release-notes.md

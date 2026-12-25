@@ -22,7 +22,8 @@ installs from their browser or Files app once).
   - `ui/`: theme, shared components, navigation (one back stack per tab), and `screens/`
   - `widget/`: the Glance widget (next meetings, competition countdown)
 - `app/google-services.json`: public Firebase client config for `org.systemoverload.team` (not a secret)
-- `release.sh`: builds the signed APK into `dist/`
+- `release.sh`: builds the signed APK into `dist/` on a Mac
+- `tools/ci/`: the same on GitHub (see "Release from GitHub")
 
 ## Build
 
@@ -52,6 +53,18 @@ what lets Google sign-in work:
 - SHA-256 `FA:F1:06:99:CB:F8:78:B0:09:14:EC:EA:4A:43:91:27:26:9A:4B:12:D0:FA:EE:0B:4E:CB:65:7E:4B:00:0A:A0`
 
 Debug builds use the same key when it's present, so sign-in works in them too.
+
+## Release from GitHub
+
+`.github/workflows/android.yml` tests and builds every push. On `main`, when `versionName` is a version that isn't
+released yet, it also signs the APK and publishes it as the latest GitHub release, which is what the app's own Update
+button downloads. So to release: raise `versionName`, rewrite `release-notes.md`, and merge to `main`. No Mac needed.
+
+Once, on github.com: Settings › Environments › New environment, named `release`. Limit deployment branches to `main` and
+add two environment secrets, copied on the Mac that has the key (never commit them, this repo is public):
+
+- `ANDROID_KEYSTORE`: `base64 -i ~/.sor-android/sor-release.jks | pbcopy`
+- `ANDROID_KEY_PROPERTIES`: `pbcopy < ~/.sor-android/keystore.properties`
 
 ## How it ties into the rest
 
