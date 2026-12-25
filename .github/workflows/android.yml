@@ -42,7 +42,6 @@ jobs:
             echo "::warning::$V is already released, so nothing gets published. Raise versionName in app/build.gradle.kts to release."
           else echo "new=$V" >> "$GITHUB_OUTPUT"; fi
       - name: Does the key work?
-        if: steps.version.outputs.new
         run: ./tools/ci/sign.sh
         env: &key
           ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
