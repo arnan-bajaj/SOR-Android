@@ -82,7 +82,8 @@ fun AppModel.startDemo() {
     demoComments = mapOf("t0" to listOf(Comment("c1", "u-sam", "Drive kP feels high on carpet. Let's try 0.04 after school.", (nowMs - 3_600_000).toDouble())))
     allTasks = demoDocs.map { TaskItem(it.key, it.value) }
 
-    settings = mapOf("calendar" to mapOf("ics" to demoICS()), "leadership" to mapOf("boardEmails" to listOf("alex@example.com")))
+    settings = mapOf("calendar" to mapOf("ics" to demoICS()), "leadership" to mapOf("boardEmails" to listOf("alex@example.com")),
+        "wrapped" to mapOf("seasons" to mapOf(Season.HOME to WrappedRelease.SoFar.key)))
     val now = nowMs.toDouble()
     boardChannel = listOf(
         ChannelMessage("m1", mapOf("text" to "Kickoff venue: the library said yes for the 9th.", "authorId" to "u-priya", "authorName" to "Priya Nair", "createdAt" to now - 86_400_000)),

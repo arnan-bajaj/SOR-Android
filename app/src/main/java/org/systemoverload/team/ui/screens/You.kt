@@ -41,7 +41,7 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
     var deleting by remember { mutableStateOf(false) }
     var wrappedOpen by remember { mutableStateOf<Season?>(null) }
     LaunchedEffect(Unit) { M.wantReports() }
-    wrappedOpen?.let { WrappedStory(it) { wrappedOpen = null } }
+    wrappedOpen?.let { s -> WrappedStory(s) { wrappedOpen = null } }
     Page("You", back = false, large = true) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             FormSection {
@@ -72,11 +72,11 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
                 Segmented(listOf("system" to "Match phone", "dark" to "Dark", "light" to "Light"), appearance, Modifier.padding(12.dp)) { setAppearance(it) }
                 Segmented(listOf("glass" to "Glass", "metal" to "Liquid Metal"), LookPref.coming ?: LookPref.current, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { LookPref.change(it) }
             }
-            if (M.profile?.memberType != "parent") FormSection("Wrapped", "Your season in a few cards, and every badge you've collected.") {
+            if (M.profile?.memberType != "parent" && M.wrappedSeasons.isNotEmpty()) FormSection("Wrapped", "Your season in a few cards, and every badge you've collected.") {
                 NavRow("Badges", Icons.Default.EmojiEvents, Brand.amber) { nav.push(Screen.Badges) }
                 M.wrappedSeasons.forEach { s ->
                     RowDivider()
-                    NavRow(s.name, Icons.Default.AutoAwesome, Brand.violet, badge = if (M.isSoFar(s)) "So far" to Brand.violet else null) { wrappedOpen = s }
+                    NavRow(s.name, Icons.Default.AutoAwesome, Brand.violet, badge = if (M.wrappedRelease(s) == WrappedRelease.SoFar) "So far" to Brand.violet else null) { wrappedOpen = s }
                 }
             }
             FormSection("Team") {
@@ -89,6 +89,7 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
                 if (M.isOwner) { RowDivider(); NavRow("Send a Notification", Icons.AutoMirrored.Filled.Send, Brand.blue) { nav.push(Screen.SendNotification) } }
                 if (M.isOwner) { RowDivider(); NavRow("People's Notifications", Icons.Default.NotificationsActive, Brand.red) { nav.push(Screen.PeopleNotifications) } }
                 if (M.isOwner) { RowDivider(); NavRow("Require an Update", Icons.Default.SystemUpdate, Brand.violet) { nav.push(Screen.RequireUpdate) } }
+                if (M.isOwner) { RowDivider(); NavRow("Release Wrapped", Icons.Default.EmojiEvents, Brand.amber) { nav.push(Screen.ReleaseWrapped) } }
                 if (M.isLead) { RowDivider(); NavRow("Signup Records", Icons.Default.Description, Brand.amber) { nav.push(Screen.SignupRecords) } }
             }
             FormSection("Safety", "Long-press a comment, photo or message to report it or block its author. The Board reviews every report.") {

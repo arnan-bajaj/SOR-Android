@@ -100,18 +100,18 @@ data class WrappedFact(val bold: String, val text: String, val dot: Color? = nul
 sealed class WrappedPage {
     data class Stat(override val tone: Int, val kicker: String, val big: String, val count: Double?, val small: Boolean, val say: String, val facts: List<WrappedFact>, val ghost: String) : WrappedPage()
     data class Badges(val list: List<EarnedBadge>) : WrappedPage()
-    data class Summary(val d: WrappedStats, val empty: Boolean) : WrappedPage()
+    data class Summary(val d: WrappedStats, val empty: Boolean, val soFar: Boolean) : WrappedPage()
     data class Failed(val name: String) : WrappedPage()
 
     open val tone: Int get() = if (this is Badges) 2 else 0
 
     companion object {
         /** cards() in mod-wrapped. */
-        fun pages(d: WrappedStats): List<WrappedPage> {
+        fun pages(d: WrappedStats, soFar: Boolean): List<WrappedPage> {
             fun p(n: Int, one: String) = Badge.plural(n, one)
             val s = d.season
             val out = mutableListOf<WrappedPage>()
-            out += Stat(0, s.name + (if (d.live) " · so far" else ""), "${d.firstName}, this was your season.", null, true,
+            out += Stat(0, s.name + (if (soFar) " · so far" else ""), "${d.firstName}, this was your season.", null, true,
                 "${WrappedLook.monthDay(s.start)} – ${WrappedLook.monthDay(s.end)}. Let's look at what you did.", emptyList(), "")
             if (d.score.score > 0 || d.came > 0) {
                 val facts = mutableListOf<WrappedFact>()
@@ -170,7 +170,7 @@ sealed class WrappedPage {
             }
             val badges = d.badges
             if (badges.isNotEmpty()) out += Badges(badges)
-            out += Summary(d, out.size == 1)
+            out += Summary(d, out.size == 1, soFar)
             return out
         }
     }
@@ -178,14 +178,17 @@ sealed class WrappedPage {
 
 // The story
 
-/** Wrapped for one season, full screen and always dark, like the iPhone app's story. */
+/**
+ * Wrapped for one season, full screen and always dark, like the iPhone app's story. `release` is how to show it: the way
+ * it was released, or what an owner is previewing.
+ */
 @Composable
-fun WrappedStory(season: Season, onClose: () -> Unit) {
+fun WrappedStory(season: Season, release: WrappedRelease? = M.wrappedRelease(season), onClose: () -> Unit) {
     var pages by remember { mutableStateOf<List<WrappedPage>>(emptyList()) }
     var at by remember { mutableIntStateOf(0) }
     var forward by remember { mutableStateOf(true) }
     LaunchedEffect(season.id) {
-        pages = try { WrappedPage.pages(M.wrapped(season)) } catch (e: Exception) { listOf(WrappedPage.Failed(season.name)) }
+        pages = try { WrappedPage.pages(M.wrapped(season), release == WrappedRelease.SoFar) } catch (e: Exception) { listOf(WrappedPage.Failed(season.name)) }
     }
     fun step(by: Int) {
         val to = (at + by).coerceIn(0, max(0, pages.size - 1))
@@ -265,7 +268,7 @@ private fun WrappedCard(page: WrappedPage) {
             when (page) {
                 is WrappedPage.Stat -> StatCard(page, tone)
                 is WrappedPage.Badges -> BadgesCard(page.list, tone)
-                is WrappedPage.Summary -> SummaryCard(page.d, page.empty)
+                is WrappedPage.Summary -> SummaryCard(page.d, page.empty, page.soFar)
                 is WrappedPage.Failed -> {
                     Text(page.name, style = T.headline, color = Color.White.copy(alpha = 0.75f))
                     Text("Couldn't load it", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 44.sp)
@@ -360,7 +363,7 @@ private fun RiseIn(index: Int, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SummaryCard(d: WrappedStats, empty: Boolean) {
+private fun SummaryCard(d: WrappedStats, empty: Boolean, soFar: Boolean) {
     val badges = d.badges
     val tiles = listOf(
         WrappedLook.num(d.score.score) to (if (d.score.score == 1.0) "shift" else "shifts"),
@@ -369,7 +372,7 @@ private fun SummaryCard(d: WrappedStats, empty: Boolean) {
         (if (d.streak > 1) "${d.streak}" else if (d.topPct > 0) "${d.topPct}%" else "${d.itemsDone}") to
             (if (d.streak > 1) "week streak" else if (d.topPct > 0) "top of the team" else "action items"),
     )
-    Text(if (empty) d.season.name else d.season.name + (if (d.live) ", so far" else ""), style = T.headline, color = Color.White.copy(alpha = 0.75f))
+    Text(if (empty) d.season.name else d.season.name + (if (soFar) ", so far" else ""), style = T.headline, color = Color.White.copy(alpha = 0.75f))
     Text(if (empty) "Not much here yet" else d.firstName, color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 56.sp, maxLines = 2)
     if (empty) {
         Text("Once you've been to a meeting or finished a task this season, it shows up here.", style = T.title3, color = Color.White.copy(alpha = 0.85f))
@@ -390,7 +393,7 @@ private fun SummaryCard(d: WrappedStats, empty: Boolean) {
                 }
             }
         }
-        Text(if (d.live) "And the season isn't over yet." else "That's a season to be proud of.", style = T.title3, color = Color.White.copy(alpha = 0.85f))
+        Text(if (soFar) "And the season isn't over yet." else "That's a season to be proud of.", style = T.title3, color = Color.White.copy(alpha = 0.85f))
         Text("SYSTEM OVERLOAD · FRC 6059", style = T.foot.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp), color = Color.White.copy(alpha = 0.5f))
     }
     if (!d.hasMarks) Text("Attendance couldn't be read, so shifts aren't counted here.", style = T.foot, color = Color.White.copy(alpha = 0.6f))

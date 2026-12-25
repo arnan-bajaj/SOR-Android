@@ -1,5 +1,7 @@
 # SOR Team Board for Android
 
+**Wrapped is hidden until it's released (1.2.0):** the two owners pick Off, So far or Overall for each season on You › Release Wrapped (`ui/screens/ReleaseWrapped.kt` and `data/WrappedRelease.kt`). It's saved in `settings/wrapped`, which the website and both apps share, so a change reaches everyone without an update. Badges count released seasons only.
+
 A native Android app (Kotlin, Jetpack Compose) for the FRC 6059 System Overload team board. It reads and writes the same
 Firestore database as the website (https://team.systemoverload.org) and the iPhone app, under the same `firestore.rules`.
 Every write mirrors the website's document shapes, so the website, the Slack bot and both apps stay in step.

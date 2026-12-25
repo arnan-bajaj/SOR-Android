@@ -30,7 +30,9 @@ import org.systemoverload.team.R
 import kotlinx.coroutines.delay
 import org.systemoverload.team.data.AppLink
 import org.systemoverload.team.data.AppModel
+import org.systemoverload.team.data.isOwner
 import org.systemoverload.team.data.updateRequired
+import org.systemoverload.team.data.wrappedSeasons
 import org.systemoverload.team.data.needsSlackLink
 import org.systemoverload.team.data.notificationsPermissionNeeded
 import org.systemoverload.team.data.setUpPush
@@ -211,6 +213,7 @@ fun ScreenContent(s: Screen) {
         Screen.Reports -> ReportsScreen()
         Screen.Blocked -> BlockedPeopleScreen()
         Screen.RequireUpdate -> RequireUpdateScreen()
+        Screen.ReleaseWrapped -> ReleaseWrappedScreen()
         Screen.SendNotification -> SendNotificationScreen()
         Screen.PeopleNotifications -> PeopleNotificationsScreen()
         is Screen.PersonNotifications -> PersonNotificationsScreen(s.id)
@@ -248,7 +251,8 @@ private fun nativeFor(path: String): Screen? {
         p == "team" -> Screen.Team
         p == "attendance" && M.isLead -> Screen.Attendance
         p == "reports" -> Screen.Reports
-        p == "badges" -> Screen.Badges
+        p == "releasewrapped" && (M.isOwner || M.demo) -> Screen.ReleaseWrapped
+        p == "badges" && M.wrappedSeasons.isNotEmpty() -> Screen.Badges
         p.startsWith("actions") -> Screen.ActionItems(track = Track.of(p.removePrefix("actions").trim('/')) ?: Track.board)
         p == "boardroom" || p == "board-room" -> if (M.canSeeBoardRoom) Screen.BoardRoom else null
         else -> null

@@ -24,7 +24,7 @@ import kotlin.math.roundToInt
 
 /** What one season adds up to for you (gather() in mod-wrapped). */
 data class WrappedStats(
-    val season: Season, val live: Boolean, val name: String,
+    val season: Season, val name: String,
 ) {
     data class Named(val name: String, val n: Int)
     data class SubteamCount(val name: String, val color: Color, val n: Int)
@@ -209,14 +209,17 @@ fun AppModel.seasonForDay(day: String): Season? {
 }
 
 /** Every season that has begun, newest first. Each offseason and each build season is its own season. */
-val AppModel.wrappedSeasons: List<Season> get() = seasons.filter { seasonFrom(it) <= Day.iso() }.reversed()
+val AppModel.begunSeasons: List<Season> get() = seasons.filter { seasonFrom(it) <= Day.iso() }.reversed()
 
-/** Still going, so its numbers are "so far". */
-fun AppModel.isSoFar(s: Season): Boolean = s.id == currentSeason.id || s.end >= Day.iso()
+/** The ones whose Wrapped is out (WrappedRelease.kt). */
+val AppModel.wrappedSeasons: List<Season> get() = begunSeasons.filter { wrappedRelease(it) != null }
+
+/** Its numbers still change, so they're read again now and then. */
+fun AppModel.isStillGoing(s: Season): Boolean = s.id == currentSeason.id || s.end >= Day.iso()
 
 suspend fun AppModel.wrapped(season: Season): WrappedStats {
     val hit = wrappedCache[season.id]
-    if (hit != null && !(isSoFar(season) && System.currentTimeMillis() - hit.first > 300_000)) return hit.second
+    if (hit != null && !(isStillGoing(season) && System.currentTimeMillis() - hit.first > 300_000)) return hit.second
     val d = gatherWrapped(season)
     wrappedCache[season.id] = System.currentTimeMillis() to d
     return d
@@ -260,7 +263,6 @@ fun scoreOfStatuses(marks: Map<String, String>, shifts: List<Shift>): Score {
 /** gather() in mod-wrapped. */
 private suspend fun AppModel.gatherWrapped(season: Season): WrappedStats = coroutineScope {
     val me = uid
-    val live = season.id == currentSeason.id
     fun inIt(day: String) = day.isNotEmpty() && seasonForDay(day)?.id == season.id
     val from = seasonFrom(season)
 
@@ -282,7 +284,7 @@ private suspend fun AppModel.gatherWrapped(season: Season): WrappedStats = corou
         r.uid.isEmpty() && normName(name).isNotEmpty() && (listOf(r.name) + r.aliases).any { normName(it) == normName(name) }
     }
     fun isMe(a: Mark) = a.uid == me || (mine != null && a.rosterId == mine.id)
-    val out = WrappedStats(season, live, name)
+    val out = WrappedStats(season, name)
     out.hasMarks = marks != null
 
     // ── Shifts, the way the sheet scores them
