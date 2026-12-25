@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.Flag
@@ -116,30 +117,37 @@ private fun Glyph(k: Kind, goal: Boolean = false, size: Dp = 20.dp) = Icon(
 private fun Summary(plan: SeasonPlan, sections: List<SeasonPlan.Section>) {
     val nav = LocalNav.current
     val all = sections.flatMap { it.lines }.map { plan.rows.getValue(it.id) }.filter { !it.item.isGoal }
-    val open = all.filter { !it.item.done && it.due != null }.map { it to plan.status(it).kind }
-    val now = open.filter { it.second == Kind.doing || it.second == Kind.ready }.map { it.first }.sortedBy { it.due }
-    val next = open.filter { (r, k) -> (k == Kind.next || k == Kind.clash) && r.start!! > plan.today }.map { it.first }.sortedBy { it.start }
     val doneText = "${all.count { it.item.done }} of ${count(all.size, "step")} done"
     Column(Modifier.fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp))) {
-        SummaryRow("Now", P.accent, now.firstOrNull()?.item?.title, now.firstOrNull()?.let { words("due ${short(it.due!!)}", whoOf(it).ifEmpty { "no one on it yet" }) } ?: "Nothing has to be going right now.",
-            if (now.size > 1) "and ${now.size - 1} more" else null, now.firstOrNull()?.let { r -> { nav.push(Screen.Task(r.id)) } })
-        HorizontalDivider(color = P.hairline)
-        SummaryRow("Next", P.secondary, next.firstOrNull()?.item?.title,
-            next.firstOrNull()?.let { words("${if (it.hasStart) "starts" else "due"} ${short(it.start!!)}", whoOf(it).ifEmpty { "no one on it yet" }) } ?: "Nothing else is planned.",
-            null, next.firstOrNull()?.let { r -> { nav.push(Screen.Task(r.id)) } })
+        NowAndNext(plan, sections)
         HorizontalDivider(color = P.hairline)
         val c = M.nextCompetition
         if (c != null) {
             val n = (SeasonPlan.day(c.dayKey) ?: plan.today) - plan.today
-            SummaryRow("Competition", P.secondary, if (n <= 0) "Happening now" else SeasonPlan.days(n), "${c.title} · ${Day.fmt(c.dayKey, "MMM d")}", doneText) { nav.push(Screen.Meeting(c.id)) }
+            SummaryRow("Competition", P.secondary, if (n <= 0) "Happening now" else SeasonPlan.days(n), "${c.title} · ${Day.fmt(c.dayKey, "MMM d")}", doneText, { nav.push(Screen.Meeting(c.id)) })
         } else SummaryRow("So far", P.secondary, doneText, "No competition on the calendar yet", null, null)
     }
 }
 
+/** The step to work on now and the one after it. On the Timeline and on Home. */
 @Composable
-private fun SummaryRow(label: String, color: Color, title: String?, sub: String, more: String?, onClick: (() -> Unit)?) {
+private fun NowAndNext(plan: SeasonPlan, sections: List<SeasonPlan.Section>, labelWidth: Dp = 88.dp) {
+    val nav = LocalNav.current
+    val open = sections.flatMap { it.lines }.map { plan.rows.getValue(it.id) }.filter { !it.item.isGoal && !it.item.done && it.due != null }.map { it to plan.status(it).kind }
+    val now = open.filter { it.second == Kind.doing || it.second == Kind.ready }.map { it.first }.sortedBy { it.due }
+    val next = open.filter { (r, k) -> (k == Kind.next || k == Kind.clash) && r.start!! > plan.today }.map { it.first }.sortedBy { it.start }
+    SummaryRow("Now", P.accent, now.firstOrNull()?.item?.title, now.firstOrNull()?.let { words("due ${short(it.due!!)}", whoOf(it).ifEmpty { "no one on it yet" }) } ?: "Nothing has to be going right now.",
+        if (now.size > 1) "and ${now.size - 1} more" else null, now.firstOrNull()?.let { r -> { nav.push(Screen.Task(r.id)) } }, labelWidth)
+    HorizontalDivider(color = P.hairline)
+    SummaryRow("Next", P.secondary, next.firstOrNull()?.item?.title,
+        next.firstOrNull()?.let { words("${if (it.hasStart) "starts" else "due"} ${short(it.start!!)}", whoOf(it).ifEmpty { "no one on it yet" }) } ?: "Nothing else is planned.",
+        null, next.firstOrNull()?.let { r -> { nav.push(Screen.Task(r.id)) } }, labelWidth)
+}
+
+@Composable
+private fun SummaryRow(label: String, color: Color, title: String?, sub: String, more: String?, onClick: (() -> Unit)?, labelWidth: Dp = 88.dp) {
     Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 14.dp, vertical = 11.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(label, style = T.foot.copy(fontWeight = FontWeight.SemiBold), color = color, modifier = Modifier.width(88.dp).padding(top = 1.dp))
+        Text(label, style = T.foot.copy(fontWeight = FontWeight.SemiBold), color = color, modifier = Modifier.width(labelWidth).padding(top = 1.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (title != null) Text(title, style = T.subStrong)
             Text(sub, style = T.foot, color = P.secondary)
@@ -147,6 +155,64 @@ private fun SummaryRow(label: String, color: Color, title: String?, sub: String,
         }
     }
 }
+
+/** A piece for each step, colored by how it's doing. */
+@Composable
+private fun StepBar(plan: SeasonPlan, steps: List<SeasonPlan.Row>, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth().height(5.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    steps.forEach { x -> plan.status(x).kind.let { k -> Box(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(if (k == Kind.next) P.secondary.copy(alpha = 0.3f) else colorOf(k))) } }
+}
+
+// On Home: the next goal, what's on now, what's next, and whether something has to be fixed
+
+@Composable
+fun HomeTimeline() {
+    val nav = LocalNav.current
+    val open = { nav.push(Screen.Timeline) }
+    val plan = M.seasonPlan
+    val sections = plan.sections(M.opsSubteams)
+    val loading = "tasks" !in M.loaded
+    if (!loading && sections.isEmpty() && !M.canEdit) return
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionTitle("Timeline", Modifier.weight(1f))
+            TextButton(onClick = open) { Text("See all") }
+        }
+        if (loading) SkeletonRows(2)
+        else if (sections.isEmpty()) Row(Modifier.fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp)).clickable(onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconTile(Icons.Default.Flag, Brand.violet, 36.dp)
+            Text("No plan for ${M.currentSeason.name} yet. Add the first goal.", Modifier.weight(1f), color = P.secondary)
+            Chevron()
+        } else Column(Modifier.fillMaxWidth().glass(22.dp, Brand.violet).clip(RoundedCornerShape(22.dp))) {
+            sections.firstNotNullOfOrNull { s -> s.goal?.takeIf { !it.item.done && it.due != null } }?.let { g ->
+                val n = g.due!! - plan.today
+                val steps = plan.steps(g.id)
+                Column(Modifier.fillMaxWidth().clickable(onClick = open).padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("NEXT GOAL · ${(if (n < 0) "${SeasonPlan.days(-n)} overdue" else SeasonPlan.away(n)).uppercase()}", style = T.tiny, color = if (n < 0) colorOf(Kind.late) else Brand.violet)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(g.item.title, Modifier.weight(1f), style = T.headline)
+                        Chevron()
+                    }
+                    Text(words("Due ${short(g.due)}", if (steps.isEmpty()) "no steps yet" else "${steps.count { it.item.done }} of ${count(steps.size, "step")} done"), style = T.sub, color = P.secondary)
+                    if (steps.isNotEmpty()) StepBar(plan, steps, Modifier.padding(top = 4.dp))
+                }
+                HorizontalDivider(color = P.hairline)
+            }
+            NowAndNext(plan, sections, 44.dp)
+            val problems = plan.problems(sections)
+            if (problems.isNotEmpty()) {
+                HorizontalDivider(color = P.hairline)
+                Row(Modifier.fillMaxWidth().clickable(onClick = open).heightIn(min = 48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Glyph(plan.status(problems.first()).kind)
+                    Text("${count(problems.size, "thing")} to fix", Modifier.weight(1f), style = T.subStrong)
+                    Chevron()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Chevron() = Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = P.secondary)
 
 // Things to fix: said in a sentence, with the button that fixes it
 
@@ -332,10 +398,7 @@ private fun SectionCard(plan: SeasonPlan, s: SeasonPlan.Section, folded: Boolean
             }
             if (s.lines.isNotEmpty()) IconButton(onClick = onFold) { Icon(Icons.Default.ExpandMore, "${if (folded) "Show" else "Hide"} the steps of ${s.title}", Modifier.rotate(if (folded) -90f else 0f), tint = P.secondary) }
         }
-        // A piece for each step, colored by how it's doing
-        if (steps.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp).height(5.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            steps.forEach { x -> plan.status(x).kind.let { k -> Box(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(if (k == Kind.next) P.secondary.copy(alpha = 0.3f) else colorOf(k))) } }
-        }
+        if (steps.isNotEmpty()) StepBar(plan, steps, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp))
         if (g != null) plan.status(g).takeIf { it.kind == Kind.clash }?.let { Text(it.text, style = T.captionStrong, color = colorOf(Kind.clash), modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp)) }
         if (!folded) s.lines.forEach { l -> StepRow(plan, plan.rows.getValue(l.id), l.depth) }
         if (g != null && !g.item.done && !folded && M.canEdit) Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.NewStep(g.id)) }.heightIn(min = 48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -56,6 +56,7 @@ fun HomeScreen() {
                 val now = M.meetingNow
                 if (now != null) HereCard(now)
                 else M.openShifts.firstOrNull()?.event?.let { HereCard(it) }
+                HomeTimeline()
                 nextMeeting()?.let { NextUp(it) }
                 M.nextCompetition?.let { CompetitionCard(it) }
                 ComingUp()

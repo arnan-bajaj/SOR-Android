@@ -1,1 +1,1 @@
-The new Timeline: one list that reads top to bottom, with what's on now, what's next and how long until the competition. Steps that are late or don't fit show up at the top with buttons that fix them.
+The new Timeline: one list that reads top to bottom, with what's on now, what's next and how long until the competition. Steps that are late or don't fit show up at the top with buttons that fix them. Home shows the next goal, what's on now and what's next.
