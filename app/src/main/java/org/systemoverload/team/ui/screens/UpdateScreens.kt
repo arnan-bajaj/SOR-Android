@@ -37,6 +37,7 @@ fun UpdateRequiredScreen() {
             Text("Update required", style = T.title)
             Text(r.message.ifEmpty { "Please update the SOR Team Board to keep using it." }, style = T.body, color = P.secondary, textAlign = TextAlign.Center)
             Text("You have ${M.version}. You need ${r.minAndroid} or newer.", style = T.caption, color = P.secondary)
+            if (r.byName.isNotEmpty()) Text("Update published by ${r.byName}", style = T.caption, color = P.secondary, textAlign = TextAlign.Center)
             Button(onClick = {
                 val uri = runCatching { Uri.parse(r.androidUrl.ifEmpty { APK_URL }) }.getOrNull() ?: Uri.parse(AppModel.SITE)
                 ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
