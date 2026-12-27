@@ -45,21 +45,21 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
     Page("You", back = false, large = true) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             FormSection {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Box(Modifier.metalRing(3.dp)) { Avatar(M.profile?.name ?: "", M.authPhoto, 64.dp) }
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(M.profile?.name ?: "", style = T.title3)
                         Text(M.authEmail, style = T.sub, color = P.secondary)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Pill(M.role.label, tint = P.accent)
                             M.profile?.takeIf { it.memberType.isNotEmpty() }?.let { Pill(it.memberTypeLabel) }
                         }
                     }
                 }
                 val ids = M.profile?.subteamIds ?: emptyList()
-                if (ids.isNotEmpty()) FlowRow(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (ids.isNotEmpty()) FlowRow(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ids.mapNotNull { M.subteam(it) }.forEach { s ->
-                        Row(verticalAlignment = Alignment.CenterVertically) { SubteamDot(s.color, 8.dp); Spacer(Modifier.width(5.dp)); Text(s.name, style = T.sub) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { SubteamDot(s.color, 8.dp); Spacer(Modifier.width(4.dp)); Text(s.name, style = T.sub) }
                     }
                 }
             }
@@ -141,7 +141,7 @@ fun NavRow(title: String, icon: ImageVector, color: Color, badge: Pair<String, C
         IconTile(icon, color, 30.dp)
         Text(title, style = T.body, modifier = Modifier.weight(1f))
         if (badge != null) Text(badge.first, style = T.captionStrong, color = Color.White,
-            modifier = Modifier.clip(CircleShape).background(badge.second).padding(horizontal = 8.dp, vertical = 3.dp))
+            modifier = Modifier.clip(CircleShape).background(badge.second).padding(horizontal = 8.dp, vertical = 4.dp))
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = P.tertiary)
     }
 }
@@ -153,7 +153,7 @@ fun NotificationSettingsScreen() {
     Page("Notifications") {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             if (!M.pushAllowed) FormSection {
-                Text("Notifications are off for this app.", modifier = Modifier.padding(14.dp))
+                Text("Notifications are off for this app.", modifier = Modifier.padding(16.dp))
                 FormRow(onClick = {
                     context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
                 }) { Text("Turn them on in Settings", color = P.accent) }
@@ -186,7 +186,7 @@ fun TeamScreen() {
                 FormSection("Waiting for approval") {
                     M.pendingPeople.forEachIndexed { i, p ->
                         if (i > 0) RowDivider()
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Avatar(p.name, p.photoURL, 40.dp)
                                 Column {

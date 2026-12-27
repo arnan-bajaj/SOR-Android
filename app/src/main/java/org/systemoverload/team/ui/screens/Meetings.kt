@@ -122,9 +122,9 @@ private fun MonthGrid(ym: YearMonth, selected: String, select: (String) -> Unit,
     val lead = (first.dayOfWeek.value - firstDow.value + 7) % 7
     val byDay = M.events.groupBy { it.dayKey }
     val today = Day.iso()
-    CardBox {
+    CardBox(level = Glass.Raised) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(Day.fmt(first, "MMMM yyyy"), style = T.title3, modifier = Modifier.weight(1f))
+            Text(Day.fmt(first, "MMMM yyyy"), style = T.title, modifier = Modifier.weight(1f))
             IconButton(onClick = { shift(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous month") }
             IconButton(onClick = { shift(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next month") }
         }
@@ -140,7 +140,7 @@ private fun MonthGrid(ym: YearMonth, selected: String, select: (String) -> Unit,
                             val iso = first.withDayOfMonth(d).toString()
                             val isSel = iso == selected; val isToday = iso == today
                             Column(
-                                Modifier.fillMaxSize().padding(2.dp).clip(RoundedCornerShape(10.dp)).background(if (isSel) P.accent else Color.Transparent).clickable { select(iso) },
+                                Modifier.fillMaxSize().padding(2.dp).clip(RoundedCornerShape(8.dp)).background(if (isSel) P.accent else Color.Transparent).clickable { select(iso) },
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                             ) {
                                 Text("$d", fontSize = 15.sp, fontWeight = if (isSel || isToday) FontWeight.Bold else FontWeight.Normal,
@@ -162,13 +162,13 @@ fun MeetingRow(e: CalEvent, onClick: () -> Unit) {
     val cancelled = M.isCancelled(e)
     val c = kindColor(e)
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).glass(16.dp).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.size(44.dp, 48.dp).clip(RoundedCornerShape(10.dp)).background(c.copy(alpha = 0.14f)),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.size(44.dp, 48.dp).clip(RoundedCornerShape(8.dp)).background(c.copy(alpha = 0.14f)),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text(Day.fmt(e.day, "MMM").uppercase(), style = T.tiny, color = c)
             Text(Day.fmt(e.day, "d"), style = T.title3.copy(fontWeight = FontWeight.Bold))
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(e.title, style = T.bodyMedium, maxLines = 2, textDecoration = if (cancelled) TextDecoration.LineThrough else null)
             val where = if (e.place.isNotEmpty()) " · ${e.shortPlace}" else if (e.service.isNotEmpty()) " · ${e.service}" else ""
             Text(e.whenLabel + where, style = T.sub, color = P.secondary, maxLines = 1)
@@ -186,7 +186,7 @@ private fun SignupsPage() {
     var weeks by rememberSaveable { mutableIntStateOf(4) }
     val shifts = M.upcomingShifts(weeks)
     Refreshable {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 Caption(if (M.signsUpInApp) "Parents and mentors sign up on the volunteer sheet. Tap a meeting to open it, and see if it has enough adults."
                 else "Students sign up in Slack: react to the week's post in #meeting-signups. It shows up here right away.")
@@ -231,10 +231,10 @@ private fun AttendancePage() {
     val marks = M.mySeasonMarks
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            CardBox {
+            CardBox(level = Glass.Raised) {
                 Text("YOUR SCORE · ${M.currentSeason.name.uppercase()}", style = T.tiny, color = P.secondary)
-                Text(fmtScore(s.score), fontSize = 44.sp, fontWeight = FontWeight.Bold)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(fmtScore(s.score), style = T.display)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Pill("${s.present} present", tint = Brand.green)
                     if (s.partial > 0) Pill("${s.partial} partial", tint = Brand.yellow)
                     if (s.excused > 0) Pill("${s.excused} excused", tint = Brand.blue)
@@ -250,11 +250,11 @@ private fun AttendancePage() {
             CardBox {
                 Text("For leads", style = T.headline)
                 Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Attendance) }, verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.AutoMirrored.Filled.ListAlt, null, tint = P.accent); Spacer(Modifier.width(10.dp))
+                    Icon(Icons.AutoMirrored.Filled.ListAlt, null, tint = P.accent); Spacer(Modifier.width(8.dp))
                     Text("Take attendance, students grid and roster", color = P.accent)
                 }
                 Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Analytics) }, verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.BarChart, null, tint = P.accent); Spacer(Modifier.width(10.dp)); Text("Analytics", color = P.accent)
+                    Icon(Icons.Default.BarChart, null, tint = P.accent); Spacer(Modifier.width(8.dp)); Text("Analytics", color = P.accent)
                 }
             }
         }
@@ -298,13 +298,13 @@ private fun HangarAgendas() {
     val nav = LocalNav.current
     LaunchedEffect(Unit) { M.wantAgendas() }
     val list = M.seasonAgendas
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Caption("What's planned for each hangar meeting. Agendas are written in Slack (#meeting-agendas) and copied here.") }
         if ("agendas" !in M.loaded && !M.demo) item { SkeletonRows(4) }
         else if (list.isEmpty()) item { EmptyNote("No agendas yet this season.") }
         items(list, key = { it.id }) { a ->
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { nav.push(Screen.Agenda(a.id)) }.glass(16.dp).padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(a.title, style = T.bodyMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(Day.pretty(a.date), style = T.caption, color = P.secondary)
@@ -346,12 +346,12 @@ fun AgendaDetailScreen(id: String) {
         if (agenda == null) { EmptyNote("This agenda is gone."); return@Page }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             FormSection {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(agenda.title, style = T.title)
                     Text(listOf(Day.pretty(agenda.date), agenda.authorName).filter { it.isNotEmpty() }.joinToString(" · "), color = P.secondary)
                 }
             }
-            FormSection { SelectionContainer { Text(AgendaText.annotated(agenda.body, P.accent), style = T.body, modifier = Modifier.padding(14.dp)) } }
+            FormSection { SelectionContainer { Text(AgendaText.annotated(agenda.body, P.accent), style = T.body, modifier = Modifier.padding(16.dp)) } }
             val tasks = agenda.taskIds.mapNotNull { M.task(it) }
             if (tasks.isNotEmpty()) FormSection("Tasks") { tasks.forEach { t -> FormRow(onClick = { nav.push(Screen.Task(t.id)) }) { Text(t.title) } } }
             if (agenda.permalink.isNotEmpty()) FormSection {
@@ -375,7 +375,7 @@ fun MeetingDetailScreen(eventId: String) {
     Page("Meeting", tint = kindColor(event)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             FormSection {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(event.title, style = T.title)
                     Text(if (event.allDay) event.whenLabel else "${Day.fmt(event.day, "EEEE, MMM d")} · ${event.whenLabel}", color = P.secondary)
                     if (M.isCancelled(event)) {
@@ -391,24 +391,24 @@ fun MeetingDetailScreen(eventId: String) {
             }
             if (event.link.isNotEmpty()) FormSection("Online") {
                 FormRow(onClick = { openUrl(context, event.link) }) { Icon(Icons.Default.Videocam, null, tint = P.accent); Text("Join on ${event.service}", color = P.accent) }
-                if (event.code.isNotEmpty()) { RowDivider(); SelectionContainer { Text(event.code, color = P.secondary, modifier = Modifier.padding(14.dp)) } }
+                if (event.code.isNotEmpty()) { RowDivider(); SelectionContainer { Text(event.code, color = P.secondary, modifier = Modifier.padding(16.dp)) } }
             }
             FormSection("Signing up") {
                 when {
-                    sh?.cancelled == true -> Text("This meeting is cancelled.", color = P.secondary, modifier = Modifier.padding(14.dp))
+                    sh?.cancelled == true -> Text("This meeting is cancelled.", color = P.secondary, modifier = Modifier.padding(16.dp))
                     // Parents and mentors sign up on the volunteer sheet; the bot copies it here
                     M.signsUpInApp && M.amGoing(event.id) -> FormRow { Icon(Icons.Default.CheckCircle, null, tint = Brand.green); Text("You're volunteering", color = Brand.green) }
                     M.signsUpInApp && M.signupSheetURL != null -> {
                         FormRow(onClick = { openUrl(context, M.signupSheetURL!!) }) { Icon(Icons.Default.PanTool, null, tint = P.accent); Text("Sign up on the sheet", color = P.accent) }
-                        Caption("Opens the volunteer sheet. Write your name under this meeting's date; it shows here within 10 minutes.", modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp))
+                        Caption("Opens the volunteer sheet. Write your name under this meeting's date; it shows here within 10 minutes.", modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
                     }
-                    M.signsUpInApp -> Text("Sign-up sheet not set yet", color = P.secondary, modifier = Modifier.padding(14.dp))
+                    M.signsUpInApp -> Text("Sign-up sheet not set yet", color = P.secondary, modifier = Modifier.padding(16.dp))
                     M.amGoing(event.id) -> FormRow { Icon(Icons.Default.CheckCircle, null, tint = Brand.green); Text("You're going", color = Brand.green) }
                     M.slackSignupURL(event.id) != null -> {
                         FormRow(onClick = { openUrl(context, M.slackSignupURL(event.id)!!) }) { Icon(Icons.Default.PanTool, null, tint = P.accent); Text("Sign up on Slack", color = P.accent) }
-                        Caption("Opens this meeting's post in #meeting-signups. React to sign up.", modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp))
+                        Caption("Opens this meeting's post in #meeting-signups. React to sign up.", modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
                     }
-                    else -> Text("Not posted in Slack yet", color = P.secondary, modifier = Modifier.padding(14.dp))
+                    else -> Text("Not posted in Slack yet", color = P.secondary, modifier = Modifier.padding(16.dp))
                 }
                 if (sh != null && !sh.cancelled) {
                     val c = M.coverage(sh, list)
@@ -422,7 +422,7 @@ fun MeetingDetailScreen(eventId: String) {
                 People("Students", list.filter { !it.isAdult && !it.leader })
             }
             MeetingAgendaSection(event)
-            if (event.description.isNotEmpty()) FormSection("Details") { SelectionContainer { Text(event.description, modifier = Modifier.padding(14.dp)) } }
+            if (event.description.isNotEmpty()) FormSection("Details") { SelectionContainer { Text(event.description, modifier = Modifier.padding(16.dp)) } }
         }
     }
 }
@@ -441,7 +441,7 @@ private fun MeetingAgendaSection(event: CalEvent) {
         fun gap() = if (first) { first = false; false } else true
         a.slack.forEach { ag ->
             if (gap()) RowDivider()
-            Column(Modifier.fillMaxWidth().clickable { nav.push(Screen.Agenda(ag.id)) }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxWidth().clickable { nav.push(Screen.Agenda(ag.id)) }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(ag.title, style = T.bodyMedium)
                 if (ag.authorName.isNotEmpty()) Text(ag.authorName, style = T.caption, color = P.secondary)
                 Text(AgendaText.plain(ag.body), style = T.sub, color = P.secondary, maxLines = 4)
@@ -449,7 +449,7 @@ private fun MeetingAgendaSection(event: CalEvent) {
         }
         a.docs.forEach { d ->
             if (gap()) RowDivider()
-            Column(Modifier.fillMaxWidth().clickable { nav.push(Screen.AgendaDoc(d.id, d.track == Track.board.name)) }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxWidth().clickable { nav.push(Screen.AgendaDoc(d.id, d.track == Track.board.name)) }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("${Track.of(d.track)?.label ?: "Meeting"} agenda", style = T.bodyMedium)
                 val n = d.items.size
                 Text(if (n == 0) "No topics yet" else "$n topic${if (n == 1) "" else "s"}${if (d.totalMinutes > 0) " · ${d.totalMinutes} min" else ""}", style = T.caption, color = P.secondary)
@@ -475,8 +475,8 @@ private fun People(title: String, rows: List<Signup>) {
         rows.forEach { s ->
             var menu by remember { mutableStateOf(false) }
             Box {
-                Row(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { if (M.isLead) menu = true }).padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { if (M.isLead) menu = true }).padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PersonAvatar(s.uid, 28.dp)
                     Text(M.person(s.uid)?.name ?: s.name)
                     if (s.femaleAdult) Text("F", style = T.tiny, color = P.secondary)
@@ -518,9 +518,9 @@ fun CheckInScreen() {
     }
     LaunchedEffect(Unit) { scan() }
     Page("Check in") {
-        Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Box(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(22.dp)).clickable { scan() }.glass(22.dp, Brand.blue), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(24.dp)).clickable { scan() }.glass(24.dp, Brand.blue), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.QrCodeScanner, null, Modifier.size(56.dp), tint = Brand.blue)
                     Text("Scan the QR code", style = T.headline)
                 }

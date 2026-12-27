@@ -68,7 +68,7 @@ fun Root(appearance: String, setAppearance: (String) -> Unit) {
 
 @Composable
 private fun Launch() = AppBackground {
-    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Image(painterResource(R.drawable.logo), null, Modifier.size(120.dp).clip(CircleShape))
         CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
     }

@@ -82,7 +82,7 @@ fun HelperScreen() {
             }
             if (consented) Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(text, { text = it }, Modifier.weight(1f), placeholder = { Text(if (M.canEdit) "Ask, or tell it what to do" else "Ask about the board") },
-                    maxLines = 5, shape = RoundedCornerShape(22.dp))
+                    maxLines = 5, shape = RoundedCornerShape(24.dp))
                 FilledIconButton(onClick = { send() }, enabled = text.isNotBlank(), modifier = Modifier.size(48.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(containerColor = Brand.violet)) { Icon(Icons.AutoMirrored.Filled.Send, "Send") }
             }
@@ -95,8 +95,8 @@ private var helperUid = ""
 /** Before the first message: what goes to Google, and a clear yes or no. */
 @Composable
 private fun Consent(no: () -> Unit, yes: () -> Unit) {
-    Column(Modifier.fillMaxWidth().glass(20.dp, Brand.violet).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().glass(24.dp, Brand.violet).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             IconTile(Icons.Default.AutoAwesome, Brand.violet, 30.dp)
             Text("Before you use the helper", style = T.headline)
         }
@@ -116,8 +116,8 @@ private fun Consent(no: () -> Unit, yes: () -> Unit) {
 
 @Composable
 private fun Intro(h: Helper, suggestions: List<String>, pick: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().glass(20.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().glass(24.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             IconTile(Icons.Default.AutoAwesome, Brand.violet, 34.dp)
             Column {
                 Text("Ask about the board", style = T.headline)
@@ -129,7 +129,7 @@ private fun Intro(h: Helper, suggestions: List<String>, pick: (String) -> Unit) 
         if (h.off.isNotEmpty()) Text(h.off, style = T.caption, color = Brand.amber)
         if (h.items.isEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             suggestions.forEach { s ->
-                Text(s, style = T.sub, modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable { pick(s) }.glass(16.dp, Brand.violet).padding(horizontal = 12.dp, vertical = 7.dp))
+                Text(s, style = T.sub, modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable { pick(s) }.glass(16.dp, Brand.violet).padding(horizontal = 12.dp, vertical = 8.dp))
             }
         }
     }
@@ -139,17 +139,17 @@ private fun Intro(h: Helper, suggestions: List<String>, pick: (String) -> Unit) 
 private fun ItemRow(item: Helper.Item, h: Helper) {
     when (item) {
         is Helper.Item.You -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Text(item.text, color = Color.White, modifier = Modifier.padding(start = 50.dp).clip(RoundedCornerShape(18.dp)).background(Brand.wash(Brand.blue)).padding(horizontal = 14.dp, vertical = 10.dp))
+            Text(item.text, color = Color.White, modifier = Modifier.padding(start = 50.dp).clip(RoundedCornerShape(16.dp)).background(Brand.wash(Brand.blue)).padding(horizontal = 16.dp, vertical = 8.dp))
         }
         is Helper.Item.It -> Row(Modifier.fillMaxWidth()) {
-            SelectionContainer(Modifier.padding(end = 40.dp)) { Text(markdown(item.text), modifier = Modifier.glass(18.dp).padding(horizontal = 14.dp, vertical = 10.dp)) }
+            SelectionContainer(Modifier.padding(end = 40.dp)) { Text(markdown(item.text), modifier = Modifier.glass(16.dp).padding(horizontal = 16.dp, vertical = 8.dp)) }
         }
         is Helper.Item.Note -> Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(14.dp), tint = P.secondary); Spacer(Modifier.width(6.dp))
+            Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(14.dp), tint = P.secondary); Spacer(Modifier.width(8.dp))
             Text(item.text, style = T.caption, color = P.secondary)
         }
         is Helper.Item.Error -> Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Warning, null, Modifier.size(16.dp), tint = Brand.amber); Spacer(Modifier.width(6.dp))
+            Icon(Icons.Default.Warning, null, Modifier.size(16.dp), tint = Brand.amber); Spacer(Modifier.width(8.dp))
             Text(item.text, style = T.sub, color = Brand.amber)
         }
         is Helper.Item.Card -> h.cards[item.id]?.let { (plan, st) -> Card(item.id, plan, st, h) }
@@ -158,7 +158,7 @@ private fun ItemRow(item: Helper.Item, h: Helper) {
 
 @Composable
 private fun Card(id: String, plan: Helper.Plan, state: Helper.CardState, h: Helper) {
-    Column(Modifier.fillMaxWidth().glass(18.dp, Brand.violet).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().glass(16.dp, Brand.violet).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(plan.title.uppercase(), style = T.tiny, color = Brand.violet)
         Text(plan.head, style = T.headline)
         plan.lines.filter { it.isNotEmpty() }.forEach { Text(it, style = T.sub, color = P.secondary) }
@@ -170,7 +170,7 @@ private fun Card(id: String, plan: Helper.Plan, state: Helper.CardState, h: Help
             }
             Helper.CardState.Doing -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             Helper.CardState.Done -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.CheckCircle, null, tint = Brand.green); Spacer(Modifier.width(6.dp))
+                Icon(Icons.Default.CheckCircle, null, tint = Brand.green); Spacer(Modifier.width(8.dp))
                 Text("Done", style = T.subStrong, color = Brand.green, modifier = Modifier.weight(1f))
                 plan.path?.let { p -> TextButton(onClick = { h.onOpen?.invoke(p) }) { Text("Open") } }
             }

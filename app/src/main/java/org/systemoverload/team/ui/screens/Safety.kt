@@ -89,7 +89,7 @@ fun ReportSheet(target: ReportTarget, onDismiss: () -> Unit) {
                 ToggleRow("Also block $author", alsoBlock) { alsoBlock = it }
             }
             Caption("Reports go to the team's Board, who review them within a day and remove anything that breaks the team's rules. In an emergency, tell a mentor right away.",
-                modifier = Modifier.padding(horizontal = 30.dp, vertical = 8.dp))
+                modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp))
         }
     }
 }
@@ -121,17 +121,17 @@ fun ReportsScreen() {
     val list = if (handled) M.reports.filter { !it.isOpen } else M.openReports
     Page("Reports") {
         Segmented(listOf(false to "Open", true to "Handled"), handled, Modifier.padding(horizontal = 16.dp)) { handled = it }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if ("reports" !in M.loaded && !M.demo) item { SkeletonRows(3) }
             else if (list.isEmpty()) item { EmptyNote(if (handled) "Nothing handled yet." else "No open reports.") }
             items(list, key = { it.id }) { r ->
-                Column(Modifier.fillMaxWidth().glass(16.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().glass(16.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row {
                         Text(r.kindLabel.uppercase(), style = T.tiny, color = P.secondary, modifier = Modifier.weight(1f))
                         Text(Day.relative(r.createdAt), style = T.caption, color = P.secondary)
                     }
                     Text(r.reason, style = T.headline)
-                    if (r.text.isNotEmpty()) Text(r.text, style = T.sub, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).glass(12.dp).padding(10.dp))
+                    if (r.text.isNotEmpty()) Text(r.text, style = T.sub, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).glass(12.dp).padding(8.dp))
                     Text("By ${r.authorName.ifEmpty { "someone" }} · reported by ${r.reporterName.ifEmpty { "someone" }}", style = T.caption, color = P.secondary)
                     if (r.note.isNotEmpty()) Text("“${r.note}”", style = T.caption.copy(fontStyle = FontStyle.Italic))
                     if (r.isOpen) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

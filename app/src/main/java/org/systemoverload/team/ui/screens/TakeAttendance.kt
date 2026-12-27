@@ -94,7 +94,7 @@ private fun TakePage() {
             else -> true
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (current != null) MeetingBar(shifts, current, students) { picked = it }
@@ -126,7 +126,7 @@ private fun MeetingBar(shifts: List<Shift>, sh: Shift, students: List<Who>, pick
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { pick(shifts[i + 1].id) }, enabled = i + 1 < shifts.size) { Icon(Icons.Default.ChevronLeft, "Meeting before") }
         Box(Modifier.weight(1f)) {
-            Row(Modifier.fillMaxWidth().glass(14.dp).clip(RoundedCornerShape(14.dp)).clickable { open = true }.padding(horizontal = 12.dp, vertical = 8.dp),
+            Row(Modifier.fillMaxWidth().glass(16.dp).clip(RoundedCornerShape(16.dp)).clickable { open = true }.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(sh.title, style = T.headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -151,21 +151,21 @@ private fun MeetingBar(shifts: List<Shift>, sh: Shift, students: List<Who>, pick
 @Composable
 private fun ShiftBody(sh: Shift, all: List<Who>, q: String, keep: (MarkStatus?) -> Boolean) {
     val scope = rememberCoroutineScope()
-    Column(Modifier.padding(horizontal = 14.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (sh.date == Day.iso() && !sh.online && sh.start > 0 && sh.start - 30 * 60_000 <= nowMs) CodeCard(sh)
         val students = all.filter { keep(M.markStatus(sh, it)) && (q.isEmpty() || it.name.contains(q, ignoreCase = true)) }
         val waiting = all.filter { M.signedUp(sh, it) && M.markStatus(sh, it) == null }
         Text("STUDENTS", style = T.tiny, color = P.secondary)
         if (students.isEmpty()) Text(if (all.isEmpty()) "No students on the roster yet." else "No one here.", color = P.secondary, style = T.sub)
         if (waiting.isNotEmpty()) TextButton(onClick = { scope.launch { M.setMarks(sh, waiting, MarkStatus.present) } }) {
-            Icon(Icons.Default.CheckCircle, null); Spacer(Modifier.width(6.dp)); Text("Mark ${if (waiting.size == 1) "them" else "all ${waiting.size}"} present")
+            Icon(Icons.Default.CheckCircle, null); Spacer(Modifier.width(8.dp)); Text("Mark ${if (waiting.size == 1) "them" else "all ${waiting.size}"} present")
         }
         val (up, rest) = students.partition { M.signedUp(sh, it) }
         (up + rest).forEach { PersonRow(sh, it) }
         val adults = M.attendanceAdults.filter { w ->
             keep(M.markStatus(sh, w)) && (if (q.isEmpty()) M.signedUp(sh, w) || M.markStatus(sh, w) != null else w.name.contains(q, ignoreCase = true))
         }
-        Text("ADULTS", style = T.tiny, color = P.secondary, modifier = Modifier.padding(top = 6.dp))
+        Text("ADULTS", style = T.tiny, color = P.secondary, modifier = Modifier.padding(top = 8.dp))
         if (adults.isEmpty()) Text(if (q.isEmpty()) "No parents or mentors signed up. Search to mark one." else "No parent or mentor matches that name.", color = P.secondary, style = T.sub)
         adults.forEach { PersonRow(sh, it) }
     }
@@ -179,7 +179,7 @@ private fun CodeCard(sh: Shift) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         val c = code
         if (c != null) {
-            Text(c.code, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text(c.code, style = T.figure)
             Column(Modifier.weight(1f)) {
                 Text("Check-in code", style = T.bodyMedium)
                 Caption("Present until ${Day.fmtMs(sh.start + PARTIAL_AFTER_MIN * 60_000, "h:mm a")}, Partial after.")
@@ -200,7 +200,7 @@ private fun PersonRow(sh: Shift, who: Who) {
     val scope = rememberCoroutineScope()
     val st = M.markStatus(sh, who)
     val rec = M.markRecord(sh, who)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (who.uid.isEmpty()) Avatar(who.name, "", 32.dp) else PersonAvatar(who.uid, 32.dp)
         Column(Modifier.weight(1f)) {
             Text(who.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -332,7 +332,7 @@ private fun RosterDialog(person: RosterPerson?, onClose: () -> Unit) {
         onDismissRequest = onClose,
         title = { Text(person?.name ?: "Add to the roster") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Segmented(listOf("student" to "Student", "parent" to "Parent", "mentor" to "Mentor"), kind) { kind = it }
                 Box {

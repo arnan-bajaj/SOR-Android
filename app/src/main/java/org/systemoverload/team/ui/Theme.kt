@@ -17,9 +17,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -27,7 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.max
 
-// The look: the board's dark slate with soft colour pools behind frosted cards, like the website and the iPhone app.
+// The look: the board's dark slate under one soft light, with frosted cards floating at three depths, like the iPhone app.
+// Everything sits on an 8-point grid (Space) and one type scale (T).
 // Tints and rings instead of coloured stripes. Nothing animates on its own behind the page.
 
 object Brand {
@@ -108,56 +111,102 @@ fun SorTheme(appearance: String, look: String = "glass", content: @Composable ()
     }
 }
 
-object T {
-    val largeTitle = TextStyle(fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 36.sp)
-    val title = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp)
-    val title3 = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp)
-    val headline = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 21.sp)
-    val body = TextStyle(fontSize = 16.sp, lineHeight = 21.sp)
-    val bodyMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium, lineHeight = 21.sp)
-    val sub = TextStyle(fontSize = 14.sp, lineHeight = 19.sp)
-    val subStrong = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
-    val foot = TextStyle(fontSize = 13.sp, lineHeight = 17.sp)
-    val caption = TextStyle(fontSize = 12.sp, lineHeight = 16.sp)
-    val captionStrong = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp)
-    val tiny = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, lineHeight = 14.sp, letterSpacing = 0.6.sp)
+/**
+ * The 8-point grid. Gaps and padding are whole steps; `half` and `tight` are the only in-between sizes, for things that
+ * belong together (an icon and its label, a title and its subtitle). Same numbers as the iPhone app's Space.
+ */
+object Space {
+    val half = 4.dp; val s1 = 8.dp; val tight = 12.dp; val s2 = 16.dp; val s3 = 24.dp; val s4 = 32.dp; val s6 = 48.dp
+    /** The page's side margin */
+    val margin = s2
 }
 
-/** Soft colour pools behind every page, drawn as plain radial gradients (never animated or blurred). */
+/** Corner radii: a card, a row, and what sits inside one. */
+object Radius { val card = 24.dp; val row = 16.dp; val inner = 8.dp }
+
+/**
+ * The type scale: 34, 28, 22, 16, 14, 12, one job each, with line heights on the 4-point half grid. Big text is tightened
+ * and small capitals are opened up. One `display` per screen: the thing that matters most.
+ */
+object T {
+    /** The one headline on a screen */
+    val display = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold, lineHeight = 40.sp, letterSpacing = (-0.6).sp)
+    /** A number that is the point of its card */
+    val figure = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp, letterSpacing = (-0.4).sp)
+    /** A section of the page */
+    val title = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp, letterSpacing = (-0.3).sp)
+    val title3 = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp)
+    /** The name of a card or row */
+    val headline = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp)
+    val body = TextStyle(fontSize = 16.sp, lineHeight = 24.sp)
+    val bodyMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium, lineHeight = 24.sp)
+    /** When, where, who */
+    val sub = TextStyle(fontSize = 14.sp, lineHeight = 20.sp)
+    val subStrong = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp)
+    val foot = TextStyle(fontSize = 13.sp, lineHeight = 20.sp)
+    /** Under a number */
+    val caption = TextStyle(fontSize = 12.sp, lineHeight = 16.sp)
+    val captionStrong = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp)
+    /** Caps above a title */
+    val tiny = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, lineHeight = 16.sp, letterSpacing = 0.6.sp)
+}
+
+/**
+ * The light every page sits in: one key light falling from the top in the page's colour (on Home, the colour of the
+ * meeting that's on or next), and two weak bounces lower down. Plain gradients, never animated or blurred.
+ */
 @Composable
 fun AppBackground(tint: Color = Brand.blue, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val p = P
-    val a = if (p.dark) 0.26f else 0.16f
     // One Box for both looks, so switching looks keeps every page where it was (scroll, open sheets)
     Box(
         modifier.fillMaxSize().background(p.page).drawBehind {
             val w = size.width; val h = size.height
             if (p.metal) {
-                // Liquid metal: a soft light falling from the top onto pearl or graphite, nothing else
+                // Liquid metal: white light on pearl or graphite, with only a breath of the page's colour in it
                 val sheen = if (p.dark) Color(0xFF1D1E23) else Color.White
                 val hh = minOf(h, w * 1.5f)
                 drawRect(Brush.radialGradient(listOf(sheen, sheen.copy(alpha = 0f)), Offset(w / 2, -hh * 0.1f), w * 1.1f))
+                keyLight(tint, if (p.dark) 0.12f else 0.08f, w)
             } else {
-                drawRect(Brush.radialGradient(listOf(tint.copy(alpha = a), Color.Transparent), Offset(w * 0.12f, h * 0.06f), w * 0.95f))
-                drawRect(Brush.radialGradient(listOf(Brand.red.copy(alpha = a * 0.8f), Color.Transparent), Offset(w, h * 0.38f), w * 0.85f))
-                drawRect(Brush.radialGradient(listOf(Brand.violet.copy(alpha = a * 0.9f), Color.Transparent), Offset(w * 0.2f, h * 0.92f), max(w, h) * 0.6f))
+                keyLight(tint, if (p.dark) 0.36f else 0.24f, w * 1.3f)
+                drawRect(Brush.radialGradient(listOf(Brand.red.copy(alpha = if (p.dark) 0.15f else 0.09f), Color.Transparent), Offset(w * 1.05f, h * 0.55f), w * 0.8f))
+                drawRect(Brush.radialGradient(listOf(Brand.violet.copy(alpha = if (p.dark) 0.2f else 0.12f), Color.Transparent), Offset(w * 0.1f, h), max(w, h) * 0.5f))
             }
         },
         content = content,
     )
 }
 
-/** Frosted card with a hairline, tinted when asked. */
+/** A wide pool of light centred on the top edge, reaching [reach] pixels down. */
+private fun DrawScope.keyLight(c: Color, strength: Float, reach: Float) = drawRect(
+    Brush.radialGradient(0f to c.copy(alpha = strength), 0.45f to c.copy(alpha = strength * 0.45f), 1f to c.copy(alpha = 0f), center = Offset(size.width * 0.4f, 0f), radius = reach),
+)
+
+/**
+ * How far a surface floats above the page. Depth is the hierarchy: most cards are Base, a screen has at most one Raised
+ * (the thing you came for), and anything inside a card is Sunken, never a second sheet of glass.
+ */
+enum class Glass { Sunken, Base, Raised }
+
+/** Frosted card with a lit top edge, tinted when asked. */
 @Composable
-fun Modifier.glass(radius: Dp = 20.dp, tint: Color? = null): Modifier {
+fun Modifier.glass(radius: Dp = Radius.card, tint: Color? = null, level: Glass = Glass.Base): Modifier {
     val p = P
     val shape = RoundedCornerShape(radius)
+    if (level == Glass.Sunken) return this.background(
+        if (p.metal) (if (p.dark) Color(0xFF1C1D22) else Color(0xFFE5E5E9)) else (tint ?: p.text).copy(alpha = if (tint == null) 0.07f else 0.16f), shape)
+    val up = level == Glass.Raised
+    // A raised card is solid: Android draws a shadow through see-through surfaces
+    val lift = if (up) Modifier.shadow(16.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = if (p.dark) 0.8f else 0.3f), spotColor = Color.Black.copy(alpha = if (p.dark) 0.8f else 0.3f)) else Modifier
     // Solid, with a 1px chrome edge, like the website's cards (no colour wash: colour lives in the text and dots)
-    if (p.metal) return this.background(p.card, shape).border(1.dp, chromeEdge(p.dark), shape)
-    return this
-        .background(p.row, shape)
+    if (p.metal) return this.then(lift).background(if (up) p.sheet else p.card, shape).border(1.dp, chromeEdge(p.dark), shape)
+    val edge = if (p.dark) Brush.verticalGradient(listOf(Color.White.copy(alpha = if (up) 0.32f else 0.16f), Color.White.copy(alpha = 0.04f)))
+        else Brush.verticalGradient(listOf(Color.White, p.hairline))
+    return this.then(lift)
+        .background(if (up) p.sheet else p.row, shape)
         .then(if (tint != null) Modifier.background(tint.copy(alpha = if (p.dark) 0.12f else 0.08f), shape) else Modifier)
-        .border(1.dp, if (tint != null) tint.copy(alpha = 0.22f) else p.hairline, shape)
+        .border(1.dp, edge, shape)
 }
 
 /** --chrome-soft: the thin metal edge on cards (the website's BayWay look). */

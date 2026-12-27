@@ -42,7 +42,7 @@ fun SendNotificationScreen() {
             if (M.broadcasts.isNotEmpty()) FormSection("Sent") {
                 M.broadcasts.forEachIndexed { i, b ->
                     if (i > 0) RowDivider()
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(b.title, style = T.bodyMedium)
                         Text(b.body, style = T.sub, color = P.secondary, maxLines = 3)
                         Text("${b.statusLabel} · ${b.byName} · ${Day.relative(b.at)}", style = T.caption, color = P.secondary)

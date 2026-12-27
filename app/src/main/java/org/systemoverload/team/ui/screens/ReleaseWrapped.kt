@@ -45,7 +45,7 @@ fun ReleaseWrappedScreen() {
                 }
             }, enabled = changes.isNotEmpty() && !busy, modifier = Modifier.padding(16.dp).fillMaxWidth()) { Text("Save") }
             Text("This is what everyone sees on You, on the website and in the apps. So far says the season isn't over yet. Overall reads as the finished season. Badges count only the seasons that are out. Only Arnan and Rishik can do this.",
-                style = T.caption, color = P.secondary, modifier = Modifier.padding(horizontal = 20.dp))
+                style = T.caption, color = P.secondary, modifier = Modifier.padding(horizontal = 24.dp))
         }
     }
 }

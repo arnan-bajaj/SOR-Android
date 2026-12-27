@@ -82,6 +82,10 @@ add two environment secrets, copied on the Mac that has the key (never commit th
   against the bot's `lib/calendar.mjs` output for `app/src/test/resources/fixture.ics` (regenerate `fixture.expected`
   with the bot's `parseICS` + `expand` when the parser changes there).
 
+## Design system
+
+`ui/Theme.kt`: an 8-point grid (`Space`), one type scale (`T`), corner radii (`Radius`) and three glass depths (`Glass.Sunken` inside a card, `Base`, and at most one `Raised` per screen). Home opens with a full-bleed hero lit in the colour of the meeting that's on or next. Same numbers as the iPhone app's `Views/Theme.swift`; change both together.
+
 ## Rules carried over from the iPhone app
 
 - Native screens don't change when the website does. A website feature change needs the matching change here.

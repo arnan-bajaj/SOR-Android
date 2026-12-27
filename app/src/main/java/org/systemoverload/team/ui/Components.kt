@@ -41,6 +41,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -108,7 +110,7 @@ fun AvatarStack(ids: List<String>, size: Dp = 22.dp) {
 @Composable
 fun Pill(text: String, icon: ImageVector? = null, tint: Color = P.secondary) {
     Row(
-        Modifier.clip(CircleShape).background(tint.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 3.dp),
+        Modifier.clip(CircleShape).background(tint.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(12.dp), tint = tint)
@@ -130,13 +132,13 @@ fun SubteamDot(color: Color, size: Dp = 9.dp) = Box(Modifier.size(size).clip(Cir
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) =
-    Text(text, style = T.title3, modifier = modifier.padding(top = 8.dp))
+    Text(text, style = T.title, modifier = modifier.semantics { heading() })
 
 /** Placeholder rows shaped like the content while it loads (the website's skeletons). */
 @Composable
 fun SkeletonRows(count: Int = 4, height: Dp = 64.dp) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        repeat(count) { Box(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(14.dp)).background(P.card.copy(alpha = 0.7f))) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        repeat(count) { Box(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(16.dp)).background(P.card.copy(alpha = 0.7f))) }
     }
 }
 
@@ -156,17 +158,20 @@ fun IconTile(icon: ImageVector, color: Color, size: Dp = 32.dp) {
     }
 }
 
-/** A number with a label, for the stat row on Home and Analytics. */
+/** A number that's the point of its card: `figure` type, or moving metal cut to the shape of the digits. */
+@Composable
+fun Figure(value: String) = Text(value, style = T.figure, maxLines = 1, modifier = if (P.metal) Modifier.metalText() else Modifier)
+
+/** A number with a label, for the stat rows on Analytics. */
 @Composable
 fun StatTile(value: String, label: String, icon: ImageVector, color: Color, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     Column(
-        modifier.clip(RoundedCornerShape(18.dp)).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .glass(18.dp, color).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier.clip(RoundedCornerShape(16.dp)).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .glass(16.dp, color).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(icon, null, Modifier.size(17.dp), tint = color)
-        if (P.metal) Text(value, fontSize = 28.sp, fontWeight = FontWeight.Black, modifier = Modifier.metalText())
-        else Text(value, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Figure(value)
         Text(label, style = T.caption.copy(fontWeight = FontWeight.Medium), color = P.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -186,8 +191,8 @@ fun Ring(progress: Float, color: Color = Brand.blue, width: Dp = 6.dp, modifier:
 
 /** A rounded card. */
 @Composable
-fun CardBox(modifier: Modifier = Modifier, tint: Color? = null, padding: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().glass(22.dp, tint).padding(padding), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+fun CardBox(modifier: Modifier = Modifier, tint: Color? = null, padding: Dp = 16.dp, level: Glass = Glass.Base, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().glass(tint = tint, level = level).padding(padding), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
 }
 
 @Composable
@@ -205,8 +210,8 @@ fun Page(
     AppBackground(tint) {
         Column(Modifier.fillMaxSize()) {
             if (large) {
-                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, style = T.largeTitle, modifier = Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = Space.margin, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, style = T.display, modifier = Modifier.weight(1f))
                     actions()
                 }
             } else {
@@ -226,10 +231,10 @@ fun Page(
 /** iOS-style grouped list: sections of rows on frosted cards. */
 @Composable
 fun FormSection(header: String? = null, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-        if (header != null) Text(header.uppercase(), style = T.tiny, color = P.secondary, modifier = Modifier.padding(start = 14.dp, bottom = 6.dp))
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        if (header != null) Text(header.uppercase(), style = T.tiny, color = P.secondary, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
         Column(Modifier.fillMaxWidth().glass(16.dp)) { content() }
-        if (footer != null) Text(footer, style = T.foot, color = P.secondary, modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp))
+        if (footer != null) Text(footer, style = T.foot, color = P.secondary, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
     }
 }
 
@@ -242,13 +247,13 @@ fun FormRow(
     Row(
         modifier.fillMaxWidth().heightIn(min = 48.dp)
             .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), content = content,
     )
 }
 
 @Composable
-fun RowDivider() = HorizontalDivider(Modifier.padding(start = 14.dp), color = P.hairline)
+fun RowDivider() = HorizontalDivider(Modifier.padding(start = 16.dp), color = P.hairline)
 
 /** "Label ........ value ›" */
 @Composable
@@ -306,7 +311,7 @@ fun ToastHost(modifier: Modifier = Modifier) {
         enter = slideInVertically { it / 2 } + fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.96f),
         exit = fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.96f),
     ) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
             Text(
                 shown, style = T.sub.copy(fontWeight = FontWeight.Medium), textAlign = TextAlign.Center, color = P.text,
                 modifier = Modifier.clip(RoundedCornerShape(24.dp)).background(P.sheet).clickable { M.toast = null }
@@ -379,7 +384,7 @@ fun PickerDialog(title: String, onCancel: () -> Unit, onDone: () -> Unit, query:
                     Text(title, style = T.headline, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                     TextButton(onClick = onDone) { Text("Done", fontWeight = FontWeight.SemiBold) }
                 }
-                SearchField(query, onQuery, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                SearchField(query, onQuery, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 content()
             }
         }
@@ -390,7 +395,7 @@ fun PickerDialog(title: String, onCancel: () -> Unit, onDone: () -> Unit, query:
 fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, placeholder: String = "Search") {
     OutlinedTextField(
         value, onChange, modifier.fillMaxWidth(), placeholder = { Text(placeholder) }, singleLine = true,
-        leadingIcon = { Icon(Icons.Default.Search, null) }, shape = RoundedCornerShape(14.dp),
+        leadingIcon = { Icon(Icons.Default.Search, null) }, shape = RoundedCornerShape(16.dp),
         trailingIcon = { if (value.isNotEmpty()) IconButton(onClick = { onChange("") }) { Icon(Icons.Default.Close, "Clear") } },
     )
 }
@@ -404,7 +409,7 @@ fun PeoplePicker(title: String = "Owner", selected: List<String>, onDismiss: () 
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
             items(people.filter { query.isEmpty() || it.name.contains(query, ignoreCase = true) }, key = { it.id }) { p ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { picked = if (p.id in picked) picked - p.id else picked + p.id }.padding(10.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { picked = if (p.id in picked) picked - p.id else picked + p.id }.padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Avatar(p.name, p.photoURL, 34.dp)
@@ -427,8 +432,8 @@ fun TaskPicker(title: String, selected: List<String>, exclude: String, onDismiss
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
             items(list, key = { it.id }) { t ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { picked = if (t.id in picked) picked - t.id else picked + t.id }.padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { picked = if (t.id in picked) picked - t.id else picked + t.id }.padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     SubteamDot(M.subteam(t.subteamId)?.color ?: Brand.gray)
                     Column(Modifier.weight(1f)) {
@@ -492,7 +497,7 @@ fun <T> ChoiceRow(label: String, value: T, options: List<Pair<T, String>>, enabl
 /** 25 / 50 / 75 / 90% Slack reminder chips (REMINDER_STEPS in index.html and the bot). */
 @Composable
 fun ReminderChips(on: List<Int>, enabled: Boolean, set: (List<Int>) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(25, 50, 75, 90).forEach { p ->
             val active = p in on
             Box(
@@ -522,7 +527,7 @@ fun PlainField(value: String, onChange: (String) -> Unit, placeholder: String, m
 
 @Composable
 fun EmptyNote(text: String, modifier: Modifier = Modifier) =
-    Text(text, style = T.body, color = P.secondary, modifier = modifier.fillMaxWidth().padding(vertical = 20.dp), textAlign = TextAlign.Center)
+    Text(text, style = T.body, color = P.secondary, modifier = modifier.fillMaxWidth().padding(vertical = 24.dp), textAlign = TextAlign.Center)
 
 @Composable
 fun CheckCircle(done: Boolean, tint: Color, size: Dp = 26.dp, goal: Boolean = false) {

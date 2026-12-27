@@ -48,7 +48,7 @@ fun ActionItemsScreen(boardRoom: Boolean = false, startTrack: Track = Track.boar
         if (if (boardRoom) M.isBoardMember else M.canEdit && track != Track.ops) IconButton(onClick = { nav.push(Screen.NewActionItem(if (boardRoom) Track.board else track, boardRoom)) }) { Icon(Icons.Default.Add, "New action item") }
     }) {
         if (!boardRoom) {
-            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Segmented(Track.entries.map { it to it.label }, track) { track = it; if (it == Track.ops && part == "reminders") part = "todos" }
                 // Operations has no action items and no Slack channel (the website, 2026-12-06): just its agenda
                 if (track != Track.ops) Segmented(listOf("todos" to "To-dos", "agendas" to "Agendas", "reminders" to "Reminders"), part) { part = it }
@@ -90,9 +90,9 @@ fun ActionItemRow(item: ActionItem, onClick: (() -> Unit)? = null) {
             Icon(if (item.done) Icons.Default.CheckCircle else Icons.Outlined.Circle, if (item.done) "Mark not done" else "Mark done",
                 Modifier.size(24.dp), tint = if (item.done) Brand.green else P.secondary)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(item.text, style = T.body, color = if (item.done) P.secondary else P.text, textDecoration = if (item.done) TextDecoration.LineThrough else null)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (item.ownerUids.isNotEmpty()) {
                     AvatarStack(item.ownerUids, 18.dp)
                     Text(item.ownerUids.mapNotNull { M.person(it)?.firstName }.joinToString(", "), style = T.caption, color = P.secondary)
@@ -133,7 +133,7 @@ fun NewActionItemScreen(startTrack: Track, confidential: Boolean) {
                 RowDivider()
                 DayRow("Due date", due, addDefault = { Day.inDays(7) }) { due = it }
             }
-            Caption("It's filed under today's meeting.${if (confidential) " Confidential: only the Board and lead mentors see it." else ""}", modifier = Modifier.padding(horizontal = 30.dp, vertical = 6.dp))
+            Caption("It's filed under today's meeting.${if (confidential) " Confidential: only the Board and lead mentors see it." else ""}", modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp))
         }
     }
     if (picking) PeoplePicker("Who", owners, { picking = false }) { owners = it }
@@ -253,7 +253,7 @@ fun TeamReminders(track: Track) {
             }
         }
         FormSection("Coming up · ${upcoming.size}") {
-            if (upcoming.isEmpty()) Text("Nothing scheduled.", color = P.secondary, modifier = Modifier.padding(14.dp))
+            if (upcoming.isEmpty()) Text("Nothing scheduled.", color = P.secondary, modifier = Modifier.padding(16.dp))
             upcoming.forEach { ReminderRow(it) }
         }
         if (sent.isNotEmpty()) FormSection("Sent") { sent.forEach { ReminderRow(it, faded = true) } }
@@ -275,15 +275,15 @@ private fun ReminderRow(r: TeamReminder, faded: Boolean = false) {
     var pickingDay by remember { mutableStateOf(false) }
     val canDelete = M.isLead || r.createdBy == M.uid
     Box {
-        Column(Modifier.fillMaxWidth().combinedClickable(onClick = { if (canDelete) menu = true }, onLongClick = { if (canDelete) menu = true }).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxWidth().combinedClickable(onClick = { if (canDelete) menu = true }, onLongClick = { if (canDelete) menu = true }).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(r.text, style = T.body, color = if (faded) P.secondary else P.text)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(if (r.sent) Icons.Default.CheckCircle else Icons.Default.Schedule, null, Modifier.size(14.dp), tint = P.secondary)
                 Text(Day.fmtMs(r.sendAt, "EEE, MMM d, h:mm a") + (M.person(r.createdBy)?.let { " · ${it.firstName}" } ?: ""), style = T.caption, color = P.secondary)
             }
         }
         DropdownMenu(menu, { menu = false }) {
-            Text(if (r.sent) "Remind again" else "Defer", style = T.caption, color = P.secondary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+            Text(if (r.sent) "Remind again" else "Defer", style = T.caption, color = P.secondary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             M.deferChoices(r).forEach { (label, day) ->
                 DropdownMenuItem(text = { Text("$label · ${Day.fmt(day, "EEE, MMM d")}") }, leadingIcon = { Icon(Icons.Default.Schedule, null) },
                     onClick = { menu = false; M.deferTeamReminder(r, day) })

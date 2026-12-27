@@ -186,23 +186,6 @@ fun Modifier.metalRing(width: Dp = 2.5.dp): Modifier {
         .padding(width)
 }
 
-/** A slow-moving metal edge round a rounded rectangle (the meeting that's on right now). */
-@Composable
-fun Modifier.metalEdge(radius: Dp, width: Dp = 2.5.dp): Modifier {
-    if (!P.metal) return this
-    val t by metalClock(0.6f)
-    return this.drawWithContent {
-        drawContent()
-        val r = radius.toPx(); val k = width.toPx()
-        val ring = Path().apply {
-            fillType = PathFillType.EvenOdd
-            addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r)))
-            addRoundRect(RoundRect(k, k, size.width - k, size.height - k, CornerRadius(max(0f, r - k))))
-        }
-        clipPath(ring) { drawLiquidMetal(t) }
-    }
-}
-
 /** Liquid metal numbers: the moving metal, cut to the shape of the text it's put on. Darker in light mode to stay readable. */
 @Composable
 fun Modifier.metalText(): Modifier {

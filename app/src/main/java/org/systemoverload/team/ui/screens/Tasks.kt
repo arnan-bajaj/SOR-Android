@@ -113,8 +113,8 @@ fun BoardScreen(boardId: String) {
                 val sc = statusColor(c.id)
                 Row(
                     Modifier.clip(CircleShape).background(if (on) sc else P.card).clickable { scope.launch { pager.animateScrollToPage(i) } }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(c.name, style = T.subStrong, color = if (on) Color.White else sc)
                     Text("${tasksIn(c.id).size}", style = T.subStrong, color = if (on) Color.White.copy(alpha = 0.8f) else P.secondary)
@@ -124,9 +124,9 @@ fun BoardScreen(boardId: String) {
         HorizontalPager(pager, Modifier.fillMaxSize(), key = { cols.getOrNull(it)?.id ?: it }) { page ->
             val c = cols[page]
             val list = tasksIn(c.id)
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if ("tasks" !in M.loaded) item { SkeletonRows() }
-                else if (list.isEmpty()) item { EmptyNote(if (c.id == M.doneColumnId) "Nothing finished yet." else "Nothing here.", Modifier.padding(top = 30.dp)) }
+                else if (list.isEmpty()) item { EmptyNote(if (c.id == M.doneColumnId) "Nothing finished yet." else "Nothing here.", Modifier.padding(top = 32.dp)) }
                 items(list, key = { it.id }) { t -> TaskRow(t, showBoard = isMine, menu = true) { nav.push(Screen.Task(t.id)) } }
             }
         }
@@ -143,9 +143,9 @@ fun TaskRow(task: TaskItem, showBoard: Boolean = false, menu: Boolean = false, o
     var open by remember { mutableStateOf(false) }
     Box {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .combinedClickable(onClick = onClick, onLongClick = if (menu && M.canEdit) ({ haptics.performHapticFeedback(HapticFeedbackType.LongPress); open = true }) else null)
-                .glass(18.dp, if (done) null else tint).padding(14.dp),
+                .glass(16.dp, if (done) null else tint).padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(Modifier.clip(CircleShape).clickable(enabled = M.canEdit) {
@@ -158,10 +158,10 @@ fun TaskRow(task: TaskItem, showBoard: Boolean = false, menu: Boolean = false, o
                         textDecoration = if (done) TextDecoration.LineThrough else null, modifier = Modifier.weight(1f))
                     if (task.assigneeUids.isNotEmpty()) AvatarStack(task.assigneeUids)
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (showBoard) M.subteam(task.subteamId)?.let { s ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            SubteamDot(s.color, 7.dp); Spacer(Modifier.width(5.dp)); Text(s.name, style = T.caption, color = P.secondary)
+                            SubteamDot(s.color, 7.dp); Spacer(Modifier.width(4.dp)); Text(s.name, style = T.caption, color = P.secondary)
                         }
                     }
                     if (task.priority == Priority.high || task.priority == Priority.critical) Pill(task.priority.label, Icons.Default.PriorityHigh, task.priority.tint)
@@ -189,14 +189,14 @@ fun TaskRow(task: TaskItem, showBoard: Boolean = false, menu: Boolean = false, o
 @Composable
 fun ArchiveScreen() {
     Page("Archive") {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (M.archivedTasks.isEmpty()) item { EmptyNote("Nothing archived this season.") }
             items(M.archivedTasks, key = { it.id }) { t ->
                 Row(Modifier.fillMaxWidth().glass(16.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(t.title, style = T.body)
                         M.subteam(t.subteamId)?.let { s ->
-                            Row(verticalAlignment = Alignment.CenterVertically) { SubteamDot(s.color, 7.dp); Spacer(Modifier.width(5.dp)); Text(s.name, style = T.caption, color = P.secondary) }
+                            Row(verticalAlignment = Alignment.CenterVertically) { SubteamDot(s.color, 7.dp); Spacer(Modifier.width(4.dp)); Text(s.name, style = T.caption, color = P.secondary) }
                         }
                     }
                     if (M.canEdit) OutlinedButton(onClick = { M.unarchive(t); M.toast = "Restored “${t.title}”" }) { Text("Restore") }
@@ -264,7 +264,7 @@ fun NewTaskScreen(subteamId: String? = null, columnId: String? = null, onDone: (
                     RowDivider()
                     ChoiceRow("Priority", priority, Priority.entries.map { it to it.label }) { priority = it }
                 }
-                Caption("Slack reminds the owner when 90% of the time is up, like tasks made on the website.", modifier = Modifier.padding(horizontal = 30.dp, vertical = 6.dp))
+                Caption("Slack reminds the owner when 90% of the time is up, like tasks made on the website.", modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp))
             }
         }
     }
