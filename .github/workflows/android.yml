@@ -3,11 +3,17 @@
 # - main, when versionName is one that isn't released yet: also signs the APK with the release key and publishes it as a
 #   GitHub release, which is where the app's own "Update" button downloads from. The key is in the "release" environment
 #   in the repo's settings. See README, "Release from GitHub".
+# - main, started by hand with "new build" ticked: the same for a version that's already out. The release before it stays.
 name: Android app
 on:
   push:
     paths: [app/**, gradle/**, tools/ci/**, build.gradle.kts, settings.gradle.kts, gradle.properties, release-notes.md, .github/workflows/android.yml]
   workflow_dispatch:
+    inputs:
+      new_build:
+        description: Publish a new build of a version that's already released
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -29,17 +35,19 @@ jobs:
     environment: release
     outputs:
       version: ${{ steps.version.outputs.new }}
+      again: ${{ steps.version.outputs.again }}
     steps:
       - uses: actions/checkout@v5
         with: { persist-credentials: false }
       - name: Is this version new?
         id: version
-        env: { GH_TOKEN: "${{ github.token }}" }
+        env: { GH_TOKEN: "${{ github.token }}", AGAIN: "${{ inputs.new_build }}" }
         run: |
           V="$(./tools/ci/version.sh)"
           TAGS="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')"
-          if grep -qxF "v$V" <<< "$TAGS"; then
-            echo "::warning::$V is already released, so nothing gets published. Raise versionName in app/build.gradle.kts to release."
+          if grep -qxF "v$V" <<< "$TAGS" && [ "$AGAIN" = true ]; then echo "new=$V" >> "$GITHUB_OUTPUT"; echo "again=1" >> "$GITHUB_OUTPUT"
+          elif grep -qxF "v$V" <<< "$TAGS"; then
+            echo "::warning::$V is already released, so nothing gets published. Raise versionName in app/build.gradle.kts to release, or run this workflow with new build ticked."
           else echo "new=$V" >> "$GITHUB_OUTPUT"; fi
       - name: Does the key work?
         run: ./tools/ci/sign.sh
@@ -61,7 +69,9 @@ jobs:
       - uses: actions/checkout@v5
         with: { persist-credentials: false }
       # The version code is minutes since 1970, like release.sh, so every APK installs over the one before it
-      - run: ./tools/ci/build.sh $(( $(date +%s) / 60 ))
+      - id: code
+        run: echo "code=$(( $(date +%s) / 60 ))" >> "$GITHUB_OUTPUT"
+      - run: ./tools/ci/build.sh ${{ steps.code.outputs.code }}
       - name: Sign
         env: *key
         run: ./tools/ci/sign.sh app/build/outputs/apk/release/app-release.apk sor-team.apk
@@ -69,4 +79,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ needs.ready.outputs.version }}
-        run: gh release create "v$V" sor-team.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "SOR Team $V" --notes-file release-notes.md
+          BUILD: ${{ needs.ready.outputs.again && steps.code.outputs.code }}
+        run: gh release create "v$V${BUILD:+-$BUILD}" sor-team.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "SOR Team $V${BUILD:+ (build $BUILD)}" --notes-file release-notes.md

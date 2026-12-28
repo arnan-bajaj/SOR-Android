@@ -66,6 +66,10 @@ Debug builds use the same key when it's present, so sign-in works in them too.
 released yet, it also signs the APK and publishes it as the latest GitHub release, which is what the app's own Update
 button downloads. So to release: raise `versionName`, rewrite `release-notes.md`, and merge to `main`. No Mac needed.
 
+For a new build of a version that's already out, keep `versionName`, merge, then run the workflow on `main` with **new build** ticked. It becomes
+the latest release, `v1.2.1-<version code>`, and installs over the old one. Require an Update compares versions only, so it can't ask people to
+move from one build of 1.2.1 to another.
+
 Once, on github.com: Settings › Environments › New environment, named `release`. Limit deployment branches to `main` and
 add two environment secrets, copied on the Mac that has the key (never commit them, this repo is public):
 
