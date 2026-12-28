@@ -138,7 +138,7 @@ class Helper(private val m: AppModel) {
             if (t.dueDate.isNotEmpty()) d["due"] = t.dueDate
             if (t.priority != Priority.med) d["priority"] = t.priority.name
             if (t.isGoal) d["goal"] = true
-            if (M.isMilestone(t)) d["milestone"] = true // its people are its project managers
+            if (m.isMilestone(t)) d["milestone"] = true // its people are its project managers
             val blocked = t.blockedBy.mapNotNull { m.task(it)?.title }
             if (blocked.isNotEmpty()) d["blockedBy"] = blocked
             if (t.description.isNotEmpty()) d["notes"] = shortNote(t.description, 220)
