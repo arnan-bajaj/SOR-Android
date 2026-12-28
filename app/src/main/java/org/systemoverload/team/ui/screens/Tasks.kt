@@ -73,6 +73,9 @@ fun BoardRow(name: String, color: Color, icon: androidx.compose.ui.graphics.vect
     }
 }
 
+/** The first tab of a board, not a real column: what comes from the Timeline, apart from the everyday tasks. Nothing is ever moved into it. */
+private val milestonesTab = BoardColumn("milestones", mapOf("name" to "Milestones", "position" to -100.0))
+
 /** One board, a column at a time (swipe between them or tap the tabs). "mine" is My Work across every board. */
 @Composable
 fun BoardScreen(boardId: String) {
@@ -83,12 +86,16 @@ fun BoardScreen(boardId: String) {
     var menu by remember { mutableStateOf(false) }
 
     fun tasksIn(col: String) = M.tasks
-        .filter { it.columnId == col }
+        .filter { it.columnId == col && !M.onPlan(it) }
         .filter { if (isMine) (M.uid in it.assigneeUids || M.uid in it.backupUids) else it.subteamId == boardId }
         .filter { !onlyMine || M.uid in it.assigneeUids }
         .sortedBy { it.position }
     // My Work shows the shared columns, plus a board-only one only when one of my tasks sits in it: boardColumns in mod-board.
-    val cols = if (isMine) M.columnsFor("all").filter { c -> c.subteamIds.isEmpty() || tasksIn(c.id).isNotEmpty() } else M.columnsFor(boardId)
+    val cols = if (isMine) listOfNotNull(milestonesTab.takeIf { M.tasks.any { (M.uid in it.assigneeUids || M.uid in it.backupUids) && M.onPlan(it) } }) +
+            M.columnsFor("all").filter { c -> c.subteamIds.isEmpty() || tasksIn(c.id).isNotEmpty() }
+        else listOf(milestonesTab) + M.columnsFor(boardId)
+    val plan = M.seasonPlan
+    val milestones = M.boardMilestones(boardId, onlyMine, plan)
     val startPage = cols.indexOfFirst { it.id == "todo" }.coerceAtLeast(0)
     val pager = rememberPagerState(initialPage = startPage) { cols.size }
     val scope = rememberCoroutineScope()
@@ -103,7 +110,12 @@ fun BoardScreen(boardId: String) {
                         trailingIcon = { if (onlyMine) Icon(Icons.Default.Check, null) })
                 }
             }
-            if (M.canEdit) IconButton(onClick = { nav.push(Screen.NewTask(boardId, current?.id)) }) { Icon(Icons.Default.Add, "New task") }
+            if (M.canEdit) {
+                val here = current?.id == milestonesTab.id
+                IconButton(onClick = {
+                    nav.push(if (!here) Screen.NewTask(boardId, current?.id) else if (M.tasks.any { it.isGoal && !M.isDone(it) }) Screen.NewMilestone(boardId = boardId) else Screen.NewGoal(boardId))
+                }) { Icon(Icons.Default.Add, if (here) "New milestone" else "New task") }
+            }
         }
     }) {
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -116,13 +128,18 @@ fun BoardScreen(boardId: String) {
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    if (c.id == milestonesTab.id) Icon(Icons.Default.Flag, null, Modifier.size(16.dp), tint = if (on) Color.White else sc)
                     Text(c.name, style = T.subStrong, color = if (on) Color.White else sc)
-                    Text("${tasksIn(c.id).size}", style = T.subStrong, color = if (on) Color.White.copy(alpha = 0.8f) else P.secondary)
+                    Text("${if (c.id == milestonesTab.id) milestones.sumOf { s -> s.lines.count { !plan.rows.getValue(it.id).item.done } } else tasksIn(c.id).size}", style = T.subStrong, color = if (on) Color.White.copy(alpha = 0.8f) else P.secondary)
                 }
             }
         }
         HorizontalPager(pager, Modifier.fillMaxSize(), key = { cols.getOrNull(it)?.id ?: it }) { page ->
             val c = cols[page]
+            if (c.id == milestonesTab.id) {
+                BoardMilestones(boardId, onlyMine, plan, milestones)
+                return@HorizontalPager
+            }
             val list = tasksIn(c.id)
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if ("tasks" !in M.loaded) item { SkeletonRows() }
@@ -151,7 +168,7 @@ fun TaskRow(task: TaskItem, showBoard: Boolean = false, menu: Boolean = false, o
             Box(Modifier.clip(CircleShape).clickable(enabled = M.canEdit) {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 M.move(task, if (done) (M.columnsFor(task.subteamId).firstOrNull { it.id == "todo" }?.id ?: "todo") else M.doneColumnId)
-            }) { CheckCircle(done, tint, goal = task.isGoal) }
+            }) { CheckCircle(done, tint, goal = M.onPlan(task)) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(task.title, style = T.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = if (done) P.secondary else P.text,
@@ -164,6 +181,7 @@ fun TaskRow(task: TaskItem, showBoard: Boolean = false, menu: Boolean = false, o
                             SubteamDot(s.color, 7.dp); Spacer(Modifier.width(5.dp)); Text(s.name, style = T.caption, color = P.secondary)
                         }
                     }
+                    if (showBoard && M.onPlan(task)) Pill(if (task.isGoal) "Goal" else "Milestone", Icons.Default.Flag, Brand.indigo)
                     if (task.priority == Priority.high || task.priority == Priority.critical) Pill(task.priority.label, Icons.Default.PriorityHigh, task.priority.tint)
                     DuePill(task.dueDate, done)
                     if (task.checklist.isNotEmpty()) Pill("${task.checklist.count { it.done }}/${task.checklist.size}", Icons.Default.Checklist)

@@ -570,7 +570,7 @@ class AppModel(val context: Context) {
             "title" to title.trim(), "description" to description, "columnId" to col, "subteamId" to subteamId,
             "assigneeUids" to assignees, "backupUids" to emptyList<String>(), "dueDate" to dueDate, "startDate" to "", "estHours" to "",
             "flagged" to false, "dod" to "", "priority" to priority.name, "subsystem" to "", "checklist" to emptyList<Doc>(),
-            "blockedBy" to emptyList<String>(), "childIds" to emptyList<String>(), "isGoal" to false, "reminders" to listOf(90),
+            "blockedBy" to emptyList<String>(), "childIds" to emptyList<String>(), "isGoal" to false, "milestone" to false, "reminders" to listOf(90),
             "seasonId" to currentSeason.id, "position" to newTaskPosition(col), "createdBy" to uid, "createdAt" to nowMs, "commentCount" to 0,
             "updatedAt" to nowMs, "updatedBy" to uid,
         )

@@ -114,7 +114,7 @@ class SeasonPlan(items: List<Item>, val today: Int) {
 
     // What's on the page
 
-    /** Everything a goal is made of, through the priorities inside it. */
+    /** Everything a goal is made of, through the goals inside it. */
     fun stepsOf(id: String): Set<String> {
         val out = linkedSetOf<String>()
         fun add(g: String) { rows[g]?.item?.childIds?.forEach { c -> if (c != g && c in rows && out.add(c) && rows.getValue(c).item.isGoal) add(c) } }
@@ -129,7 +129,7 @@ class SeasonPlan(items: List<Item>, val today: Int) {
     data class Section(val id: String, val goal: Row?, val title: String, val lines: List<Line>)
 
     /**
-     * The goals in date order, each with its steps in the order they happen (a subteam's priority inside a team goal is one level
+     * The goals in date order, each with its steps in the order they happen (a subteam's own goal inside a team goal is one level
      * in, with its own steps), then what isn't part of a goal, then what has no date.
      * ops: Business and Outreach, which only show inside a goal that has technical steps. show: "all", "mine" or a subteam.
      */
@@ -166,6 +166,23 @@ class SeasonPlan(items: List<Item>, val today: Int) {
         if (dated.isNotEmpty()) out.add(Section("other", null, if (goals.isEmpty()) "Tasks" else "Not part of a goal", dated.map { Line(it.id) }))
         if (undated.isNotEmpty()) out.add(Section("undated", null, "No date yet", undated.map { Line(it.id) }))
         return out
+    }
+
+    /**
+     * A board's Milestones section: every goal, with the lines `keep` wants under it, one level in for each kept goal above them. A
+     * goal nobody has a line in shows only if it's wanted itself. What isn't part of a goal comes last.
+     */
+    fun milestones(keep: (Row) -> Boolean): List<Section> = sections(emptySet()).mapNotNull { s ->
+        val above = mutableListOf<Pair<Int, Boolean>>() // depth, kept
+        val lines = mutableListOf<Line>()
+        for (l in s.lines) {
+            above.removeAll { it.first >= l.depth }
+            val kept = keep(rows.getValue(l.id))
+            if (kept) lines.add(Line(l.id, above.count { it.second }))
+            above.add(l.depth to kept)
+        }
+        if (lines.isEmpty() && (s.goal == null || !keep(s.goal))) null
+        else s.copy(title = if (s.id == "other") "Not part of a goal" else s.title, lines = lines)
     }
 
     /** Things to fix: what's overdue, then dates that don't fit. An overdue goal with an overdue step is one thing: the step. */

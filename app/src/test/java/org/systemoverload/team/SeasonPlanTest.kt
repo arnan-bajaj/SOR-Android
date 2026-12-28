@@ -44,6 +44,22 @@ class SeasonPlanTest {
         assertTrue(n > 500)
     }
 
+    /** A board's Milestones: only what's asked for, by goal, one level in for each goal that's there too. */
+    @Test fun milestonesOfABoard() {
+        val plan = SeasonPlan(listOf(
+            SeasonPlan.Item("team", subteamId = "goals", dueDate = "2027-02-20", childIds = listOf("mech goal", "cad"), isGoal = true),
+            SeasonPlan.Item("mech goal", subteamId = "mech", dueDate = "2027-02-10", childIds = listOf("mech", "elec"), isGoal = true),
+            SeasonPlan.Item("mech", subteamId = "mech", startDate = "2027-01-10", dueDate = "2027-01-20"), SeasonPlan.Item("elec", subteamId = "elec", startDate = "2027-01-21", dueDate = "2027-01-25"),
+            SeasonPlan.Item("cad", subteamId = "cad", startDate = "2027-01-10", dueDate = "2027-01-20"), SeasonPlan.Item("loose", subteamId = "mech", dueDate = "2027-01-15"),
+            SeasonPlan.Item("biz goal", subteamId = "goals", dueDate = "2027-01-30", childIds = listOf("biz"), isGoal = true), SeasonPlan.Item("biz", subteamId = "biz", dueDate = "2027-01-29"),
+        ), 20810)
+        fun on(sub: String) = plan.milestones { it.item.subteamId == sub }.joinToString(";") { s -> "${s.title}: " + s.lines.joinToString(",") { "${it.id}.${it.depth}" } }
+        assertEquals("team: mech goal.0,mech.1;Not part of a goal: loose.0", on("mech"))
+        assertEquals("team: elec.0", on("elec"))
+        assertEquals("biz goal: biz.0", on("biz"))
+        assertEquals("", on("vision"))
+    }
+
     /** Two goals inside each other, waiting on each other: odd, but it can't hang or crash. */
     @Test fun survivesCircles() {
         val plan = SeasonPlan(listOf(

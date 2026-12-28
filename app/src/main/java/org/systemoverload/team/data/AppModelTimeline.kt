@@ -12,7 +12,34 @@ val AppModel.seasonPlan: SeasonPlan get() = SeasonPlan(tasks.map {
         it.columnId.isNotEmpty() && it.columnId != "todo", it.position, it.assigneeUids)
 }, SeasonPlan.day(Day.iso())!!)
 
-/** Business and Outreach, the subteams the Operations VP covers: on the Timeline only inside a goal with technical steps. */
+/**
+ * Milestones are what the Timeline's goals are made of. Each has a project manager instead of owners (saved in assigneeUids all the
+ * same, so My Work, Slack and notifications reach them), and sits in the Milestones section of its board, not in the columns.
+ * Cards without the field count when they look like the Timeline made them: part of a goal, with a start and a due date.
+ * isMilestone in index.html; change it, this and SOR-iOS together.
+ */
+fun AppModel.isMilestone(t: TaskItem): Boolean = !t.isGoal &&
+    (t.milestone ?: (t.startDate.isNotEmpty() && t.effectiveDue.isNotEmpty() && tasks.any { it.isGoal && t.id in it.childIds }))
+
+/** Everything on the plan: goals and milestones. */
+fun AppModel.onPlan(t: TaskItem): Boolean = t.isGoal || isMilestone(t)
+
+/** The Milestones section of a board ("mine": the ones you're a project manager or backup of). */
+fun AppModel.boardMilestones(boardId: String, onlyMine: Boolean, plan: SeasonPlan): List<SeasonPlan.Section> = plan.milestones { r ->
+    val t = task(r.id)
+    t != null && onPlan(t) && if (boardId == "mine") uid in t.assigneeUids || uid in t.backupUids
+        else t.subteamId == boardId && (!onlyMine || uid in t.assigneeUids)
+}
+
+/** How a milestone sits against the competition it's for: "12 days before Silicon Valley Regional". */
+fun AppModel.leadTime(iso: String): String {
+    val due = SeasonPlan.day(iso) ?: return ""
+    val (day, title) = events.filter { it.isCompetition && !it.isNotCompeting }.mapNotNull { e -> SeasonPlan.day(e.dayKey)?.let { it to e.title } }
+        .filter { it.first >= due }.minByOrNull { it.first } ?: return ""
+    return if (day == due) "The day $title starts." else "${SeasonPlan.days(day - due)} before $title."
+}
+
+/** Business and Outreach, the subteams the Operations VP covers: on the Timeline only inside a goal with technical milestones. */
 val AppModel.opsSubteams: Set<String> get() =
     settings["leadership"]?.docs("positions")?.firstOrNull { it.str("id") == "ovp" }?.strs("subteamIds").orEmpty().ifEmpty { listOf("biz", "media") }.toSet()
 
@@ -35,8 +62,8 @@ fun AppModel.applyChanges(changes: List<TaskChange>, undo: Boolean = false) {
 }
 
 /**
- * New days for a task, and for the steps after it that couldn't start on time any more. Returns the changes (for Undo) and how many
- * later steps moved with it.
+ * New days for a task, and for the milestones after it that couldn't start on time any more. Returns the changes (for Undo) and how many
+ * later ones moved with it.
  */
 fun AppModel.setDays(id: String, start: Int?, due: Int): Pair<List<TaskChange>, Int>? {
     val plan = seasonPlan
@@ -53,7 +80,7 @@ fun AppModel.markDone(id: String): List<TaskChange> {
     return listOfNotNull(change(id, mapOf("columnId" to doneColumnId, "prevColumnId" to t.columnId))).also { applyChanges(it) }
 }
 
-/** What it waits on, or a goal's steps. Null if that would go in a circle. */
+/** What it waits on, or what a goal is made of. Null if that would go in a circle. */
 fun AppModel.setLinks(id: String, field: String, ids: List<String>): List<TaskChange>? {
     val plan = seasonPlan
     val had = plan.rows[id]?.item?.let { if (field == "childIds") it.childIds else it.blockedBy }.orEmpty()
@@ -75,15 +102,16 @@ private fun AppModel.addDemo(data: Doc): String {
     return id
 }
 
-suspend fun AppModel.addGoal(title: String, due: String, subteamId: String) {
-    val data = newTask(mapOf("title" to title, "dueDate" to due, "subteamId" to subteamId, "isGoal" to true, "priority" to "high"))
+/** who: the project manager. */
+suspend fun AppModel.addGoal(title: String, due: String, subteamId: String, who: List<String>) {
+    val data = newTask(mapOf("title" to title, "dueDate" to due, "subteamId" to subteamId, "isGoal" to true, "priority" to "high", "assigneeUids" to who))
     if (demo) addDemo(data) else db.collection("tasks").add(data).await()
 }
 
-/** The step and its place in the goal, together. */
-suspend fun AppModel.addStep(goalId: String, title: String, subteamId: String, start: String, due: String, waitsOn: String, who: List<String>) {
+/** The milestone and its place in the goal, together. who: its project manager. dod: when it counts as done. */
+suspend fun AppModel.addMilestone(goalId: String, title: String, subteamId: String, start: String, due: String, waitsOn: String, who: List<String>, dod: String) {
     val data = newTask(mapOf("title" to title, "subteamId" to subteamId, "startDate" to start, "dueDate" to due,
-        "blockedBy" to listOf(waitsOn).filter { it.isNotEmpty() }, "assigneeUids" to who))
+        "blockedBy" to listOf(waitsOn).filter { it.isNotEmpty() }, "assigneeUids" to who, "dod" to dod, "milestone" to true))
     val kids = task(goalId)?.childIds ?: emptyList()
     if (demo) { val id = addDemo(data); task(goalId)?.let { update(it, mapOf("childIds" to kids + id)) }; return }
     val ref = db.collection("tasks").document()

@@ -3,6 +3,8 @@ package org.systemoverload.team.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +25,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -37,9 +41,9 @@ import org.systemoverload.team.model.SeasonPlan.Kind
 import org.systemoverload.team.ui.*
 
 /**
- * Timeline: the season's goals and the steps to get there, in date order down the page. The website's Timeline on a phone.
+ * Timeline: the season's goals and the milestones to get there (a step, in the code), in date order down the page. The website's Timeline on a phone.
  * The top says what's on now, what's next and how long until the next competition; under it are the things to fix, each with a
- * button that fixes it. Tapping a goal or a step opens its card, like everywhere else.
+ * button that fixes it. Tapping a goal or a milestone opens its card, like everywhere else.
  * Color always means the same thing: green done, blue on now, gray later, orange dates that don't fit, red overdue.
  */
 @Composable
@@ -50,7 +54,7 @@ fun TimelineScreen() {
     val plan = M.seasonPlan
     val ops = M.opsSubteams
     val sections = plan.sections(ops, show, M.uid)
-    Page("Timeline", tint = Brand.violet, actions = { if (M.canEdit) IconButton(onClick = { nav.push(Screen.NewGoal) }) { Icon(Icons.Default.Add, "Add a goal") } }) {
+    Page("Timeline", tint = Brand.violet, actions = { if (M.canEdit) IconButton(onClick = { nav.push(Screen.NewGoal()) }) { Icon(Icons.Default.Add, "Add a goal") } }) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = if (undo == null) 28.dp else 104.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -89,6 +93,7 @@ private fun whoOf(r: SeasonPlan.Row): String {
     val names = r.item.who.mapNotNull { if (it == M.uid) "You" else M.person(it)?.firstName }
     return names.take(2).joinToString(", ") + if (names.size > 2) " +${names.size - 2}" else ""
 }
+private fun nobody(r: SeasonPlan.Row) = if (M.task(r.id)?.let { M.onPlan(it) } != false) "No project manager yet" else "No one yet"
 private fun subOf(r: SeasonPlan.Row) = if (r.item.subteamId == "goals") null else M.subteam(r.item.subteamId)?.name
 
 @Composable
@@ -117,7 +122,7 @@ private fun Glyph(k: Kind, goal: Boolean = false, size: Dp = 20.dp) = Icon(
 private fun Summary(plan: SeasonPlan, sections: List<SeasonPlan.Section>) {
     val nav = LocalNav.current
     val all = sections.flatMap { it.lines }.map { plan.rows.getValue(it.id) }.filter { !it.item.isGoal }
-    val doneText = "${all.count { it.item.done }} of ${count(all.size, "step")} done"
+    val doneText = "${all.count { it.item.done }} of ${count(all.size, "milestone")} done"
     Column(Modifier.fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp))) {
         NowAndNext(plan, sections)
         HorizontalDivider(color = P.hairline)
@@ -129,18 +134,18 @@ private fun Summary(plan: SeasonPlan, sections: List<SeasonPlan.Section>) {
     }
 }
 
-/** The step to work on now and the one after it. On the Timeline and on Home. */
+/** The milestone to work on now and the one after it. On the Timeline and on Home. */
 @Composable
 private fun NowAndNext(plan: SeasonPlan, sections: List<SeasonPlan.Section>, labelWidth: Dp = 88.dp) {
     val nav = LocalNav.current
     val open = sections.flatMap { it.lines }.map { plan.rows.getValue(it.id) }.filter { !it.item.isGoal && !it.item.done && it.due != null }.map { it to plan.status(it).kind }
     val now = open.filter { it.second == Kind.doing || it.second == Kind.ready }.map { it.first }.sortedBy { it.due }
     val next = open.filter { (r, k) -> (k == Kind.next || k == Kind.clash) && r.start!! > plan.today }.map { it.first }.sortedBy { it.start }
-    SummaryRow("Now", P.accent, now.firstOrNull()?.item?.title, now.firstOrNull()?.let { words("due ${short(it.due!!)}", whoOf(it).ifEmpty { "no one on it yet" }) } ?: "Nothing has to be going right now.",
+    SummaryRow("Now", P.accent, now.firstOrNull()?.item?.title, now.firstOrNull()?.let { words("due ${short(it.due!!)}", whoOf(it).ifEmpty { nobody(it).replaceFirstChar(Char::lowercase) }) } ?: "Nothing has to be going right now.",
         if (now.size > 1) "and ${now.size - 1} more" else null, now.firstOrNull()?.let { r -> { nav.push(Screen.Task(r.id)) } }, labelWidth)
     HorizontalDivider(color = P.hairline)
     SummaryRow("Next", P.secondary, next.firstOrNull()?.item?.title,
-        next.firstOrNull()?.let { words("${if (it.hasStart) "starts" else "due"} ${short(it.start!!)}", whoOf(it).ifEmpty { "no one on it yet" }) } ?: "Nothing else is planned.",
+        next.firstOrNull()?.let { words("${if (it.hasStart) "starts" else "due"} ${short(it.start!!)}", whoOf(it).ifEmpty { nobody(it).replaceFirstChar(Char::lowercase) }) } ?: "Nothing else is planned.",
         null, next.firstOrNull()?.let { r -> { nav.push(Screen.Task(r.id)) } }, labelWidth)
 }
 
@@ -192,7 +197,7 @@ fun HomeTimeline() {
                         Text(g.item.title, Modifier.weight(1f), style = T.headline)
                         Chevron()
                     }
-                    Text(words("Due ${short(g.due)}", if (steps.isEmpty()) "no steps yet" else "${steps.count { it.item.done }} of ${count(steps.size, "step")} done"), style = T.sub, color = P.secondary)
+                    Text(words("Due ${short(g.due)}", if (steps.isEmpty()) "no milestones yet" else "${steps.count { it.item.done }} of ${count(steps.size, "milestone")} done"), style = T.sub, color = P.secondary)
                     if (steps.isNotEmpty()) StepBar(plan, steps, Modifier.padding(top = 4.dp))
                 }
                 HorizontalDivider(color = P.hairline)
@@ -226,7 +231,7 @@ private fun Fixes(plan: SeasonPlan, sections: List<SeasonPlan.Section>, onChange
     fun move(r: SeasonPlan.Row, start: Int?, due: Int) {
         val (changes, later) = M.setDays(r.id, start, due) ?: return
         val says = "${r.quoted} is now ${if (start == null || start == due) "due ${short(due)}" else span(start, due)}"
-        onChange(ChangeNote(says + if (later > 0) ", and ${count(later, "later step")} moved with it" else "", changes))
+        onChange(ChangeNote(says + if (later > 0) ", and ${count(later, "later milestone")} moved with it" else "", changes))
     }
     Column(Modifier.fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp)).padding(vertical = 12.dp)) {
         Text("${count(list.size, "thing")} to fix", style = T.foot.copy(fontWeight = FontWeight.SemiBold), color = P.secondary, modifier = Modifier.padding(horizontal = 14.dp).semantics { heading() })
@@ -238,11 +243,11 @@ private fun Fixes(plan: SeasonPlan, sections: List<SeasonPlan.Section>, onChange
             if (s.clash == null) {
                 val n = plan.waiting(r.id)
                 say = "${r.quoted} was due ${short(r.due!!)}"
-                why = words("${SeasonPlan.days(plan.today - r.due)} ago", whoOf(r).ifEmpty { if (goal) "" else "no one on it yet" }, if (n > 0) "${count(n, "step")} waiting for it" else "")
+                why = words("${SeasonPlan.days(plan.today - r.due)} ago", whoOf(r).ifEmpty { nobody(r).replaceFirstChar(Char::lowercase) }, if (n > 0) "${count(n, "milestone")} waiting for it" else "")
             } else {
                 val dep = plan.rows.getValue(s.clash.dep)
                 val comp = if (goal) M.events.filter { it.isCompetition && !it.isNotCompeting }.mapNotNull { c -> SeasonPlan.day(c.dayKey)?.let { it to c.title } }.filter { it.first >= r.due!! }.minByOrNull { it.first } else null
-                say = if (goal) "${r.quoted} is due before its last step" else "${r.quoted} ${if (r.hasStart) "starts" else "is due"} too early"
+                say = if (goal) "${r.quoted} is due before its last milestone" else "${r.quoted} ${if (r.hasStart) "starts" else "is due"} too early"
                 why = if (goal) "It's due ${short(r.due!!)}, but ${dep.quoted} isn't due until ${short(dep.due!!)}." + if (comp != null && s.clash.to >= comp.first) " That's after ${comp.second} starts." else ""
                     else "It ${if (r.hasStart) "starts" else "is due"} ${short(r.start!!)}, but it has to wait for ${dep.quoted}, due ${short(dep.due!!)}."
             }
@@ -291,15 +296,15 @@ private fun UndoBar(n: ChangeNote, modifier: Modifier, onGone: () -> Unit) {
     }
 }
 
-// Whose steps
+// Whose milestones
 
 @Composable
 private fun ShowPicker(plan: SeasonPlan, ops: Set<String>, show: String, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val here = plan.sections(ops).flatMap { s -> listOfNotNull(s.goal) + s.lines.map { plan.rows.getValue(it.id) } }.map { it.item.subteamId }.toSet()
-    val options = listOf("all" to "Everyone's steps", "mine" to "My steps") + M.boards.filter { it.id in here || it.id == show }.map { it.id to it.name }
+    val options = listOf("all" to "Everyone's milestones", "mine" to "My milestones") + M.boards.filter { it.id in here || it.id == show }.map { it.id to it.name }
     Box {
-        Row(Modifier.fillMaxWidth().glass(14.dp).clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = "Choose whose steps to show") { open = true }.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().glass(14.dp).clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = "Choose whose milestones to show") { open = true }.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(options.firstOrNull { it.first == show }?.second ?: "", style = T.subStrong, modifier = Modifier.weight(1f))
             Icon(Icons.Default.UnfoldMore, null, Modifier.size(18.dp), tint = P.secondary)
         }
@@ -381,14 +386,14 @@ private fun StopRow(first: Boolean, last: Boolean, dot: Color, filled: Boolean, 
     }
 }
 
-/** A goal with its steps, or the tasks that aren't part of one. */
+/** A goal with its milestones, or the tasks that aren't part of one. */
 @Composable
 private fun SectionCard(plan: SeasonPlan, s: SeasonPlan.Section, folded: Boolean, modifier: Modifier = Modifier, onFold: () -> Unit) {
     val nav = LocalNav.current
     val g = s.goal
     val steps = if (g != null) plan.steps(g.id) else emptyList()
     val toFix = s.lines.count { l -> plan.status(plan.rows.getValue(l.id)).kind.let { it == Kind.late || it == Kind.clash } }
-    val meta = if (g != null) words(subOf(g)?.let { "$it priority" }, if (steps.isEmpty()) "No steps yet" else "${steps.count { it.item.done }} of ${count(steps.size, "step")} done", if (folded && toFix > 0) "$toFix to fix" else "")
+    val meta = if (g != null) words(subOf(g)?.let { "$it goal" }, if (steps.isEmpty()) "No milestones yet" else "${steps.count { it.item.done }} of ${count(steps.size, "milestone")} done", whoOf(g), if (folded && toFix > 0) "$toFix to fix" else "")
         else if (s.id == "undated") "Give these a due date to put them on the timeline" else count(s.lines.size, "task")
     Column(modifier.fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp)).padding(bottom = if (folded || s.lines.isEmpty()) 0.dp else 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -396,28 +401,35 @@ private fun SectionCard(plan: SeasonPlan, s: SeasonPlan.Section, folded: Boolean
                 Text(s.title, style = T.headline, color = if (g?.item?.done == true) P.secondary else P.text)
                 Text(meta, style = T.foot, color = P.secondary)
             }
-            if (s.lines.isNotEmpty()) IconButton(onClick = onFold) { Icon(Icons.Default.ExpandMore, "${if (folded) "Show" else "Hide"} the steps of ${s.title}", Modifier.rotate(if (folded) -90f else 0f), tint = P.secondary) }
+            if (s.lines.isNotEmpty()) IconButton(onClick = onFold) { Icon(Icons.Default.ExpandMore, "${if (folded) "Show" else "Hide"} the milestones of ${s.title}", Modifier.rotate(if (folded) -90f else 0f), tint = P.secondary) }
         }
         if (steps.isNotEmpty()) StepBar(plan, steps, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp))
         if (g != null) plan.status(g).takeIf { it.kind == Kind.clash }?.let { Text(it.text, style = T.captionStrong, color = colorOf(Kind.clash), modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp)) }
         if (!folded) s.lines.forEach { l -> StepRow(plan, plan.rows.getValue(l.id), l.depth) }
-        if (g != null && !g.item.done && !folded && M.canEdit) Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.NewStep(g.id)) }.heightIn(min = 48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (g != null && !g.item.done && !folded && M.canEdit) Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.NewMilestone(g.id)) }.heightIn(min = 48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(Icons.Default.Add, null, Modifier.size(20.dp), tint = P.secondary)
-            Text(if (s.lines.isEmpty()) "Add its first step" else "Add a step", style = T.subStrong, color = P.secondary)
+            Text(if (s.lines.isEmpty()) "Add its first milestone" else "Add a milestone", style = T.subStrong, color = P.secondary)
         }
     }
 }
 
+/** ticks: on a board, its circle ticks it off, like a task's. */
 @Composable
-private fun StepRow(plan: SeasonPlan, r: SeasonPlan.Row, depth: Int) {
+private fun StepRow(plan: SeasonPlan, r: SeasonPlan.Row, depth: Int, ticks: Boolean = false) {
     val nav = LocalNav.current
     val s = plan.status(r)
     val goal = r.item.isGoal
     val inner = if (goal) plan.steps(r.id) else emptyList()
-    val info = if (goal) words(subOf(r)?.let { "$it priority" } ?: "Goal", if (inner.isEmpty()) "" else "${inner.count { it.item.done }} of ${inner.size} done")
-        else words(whoOf(r).ifEmpty { if (r.item.done) "" else "No one yet" }, subOf(r))
+    val info = if (goal) words(subOf(r)?.let { "$it goal" } ?: "Goal", if (inner.isEmpty()) "" else "${inner.count { it.item.done }} of ${inner.size} done")
+        else words(whoOf(r).ifEmpty { if (r.item.done) "" else nobody(r) }, subOf(r))
     Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Task(r.id)) }.heightIn(min = 48.dp).padding(start = (14 + depth * 22).dp, end = 14.dp, top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Glyph(s.kind, goal)
+        if (ticks && M.canEdit) {
+            val haptics = LocalHapticFeedback.current
+            Box(Modifier.clip(CircleShape).clickable(onClickLabel = if (r.item.done) "Mark not done" else "Mark done") {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                M.task(r.id)?.let { M.move(it, if (r.item.done) "todo" else M.doneColumnId) }
+            }) { Glyph(s.kind, goal, 26.dp) }
+        } else Glyph(s.kind, goal)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(r.item.title, style = T.subStrong, color = if (r.item.done) P.secondary else P.text)
             Text(info, style = T.foot, color = P.secondary)
@@ -430,6 +442,52 @@ private fun StepRow(plan: SeasonPlan, r: SeasonPlan.Row, depth: Int) {
     }
 }
 
+// On a board: its milestones, by the goal they're for
+
+/** The Milestones tab of a board, or of My Work: what the Timeline asks of it, apart from the everyday tasks. */
+@Composable
+fun BoardMilestones(boardId: String, onlyMine: Boolean, plan: SeasonPlan, sections: List<SeasonPlan.Section>) {
+    val nav = LocalNav.current
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if ("tasks" !in M.loaded && !M.demo) { item { SkeletonRows() }; return@LazyColumn }
+        M.nextCompetition?.let { c ->
+            val n = (SeasonPlan.day(c.dayKey) ?: plan.today) - plan.today
+            item(key = "comp") {
+                Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Default.EmojiEvents, null, Modifier.size(16.dp), tint = P.secondary)
+                    Text("${c.title} is ${if (n <= 0) "on now" else SeasonPlan.away(n)}", style = T.foot.copy(fontWeight = FontWeight.SemiBold), color = P.secondary)
+                }
+            }
+        }
+        if (sections.isEmpty()) item(key = "none") {
+            Column(Modifier.fillMaxWidth().glass(18.dp).padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Outlined.Flag, null, Modifier.size(36.dp), tint = P.secondary)
+                Text(if (onlyMine) "None of these have you as project manager" else "No milestones yet", style = T.headline, textAlign = TextAlign.Center)
+                Text("Milestones come from the Timeline: what this board has to reach for each of the team's goals, and who's managing it.", style = T.sub, color = P.secondary, textAlign = TextAlign.Center)
+            }
+        }
+        items(sections, key = { it.id }) { s ->
+            val g = s.goal
+            Column(Modifier.fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp))) {
+                if (g != null) Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Task(g.id)) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(if (g.item.subteamId == "goals") "TEAM GOAL" else "GOAL", style = T.tiny, color = Brand.indigo)
+                        Text(s.title, style = T.headline, color = if (g.item.done) P.secondary else P.text)
+                        Text(words(g.due?.let { "Due ${short(it)}" }, g.due?.let { if (g.item.done) "done" else SeasonPlan.away(it - plan.today) }, whoOf(g)), style = T.foot, color = P.secondary)
+                    }
+                    Chevron()
+                } else Text(s.title, style = T.headline, modifier = Modifier.padding(14.dp))
+                s.lines.forEach { l -> StepRow(plan, plan.rows.getValue(l.id), l.depth, ticks = true) }
+                if (g != null && !g.item.done && boardId != "mine" && M.canEdit) Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.NewMilestone(g.id, boardId)) }.heightIn(min = 48.dp).padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Default.Add, null, Modifier.size(20.dp), tint = P.secondary)
+                    Text("Add a milestone", style = T.subStrong, color = P.secondary)
+                }
+            }
+        }
+    }
+}
+
 // Nothing planned yet, and planning the whole season at once
 
 @Composable
@@ -438,8 +496,8 @@ private fun Empty() {
     Column(Modifier.fillMaxWidth().glass(22.dp).padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(Icons.Outlined.Flag, null, Modifier.size(36.dp), tint = P.secondary)
         Text("No plan for ${M.currentSeason.name} yet", style = T.headline, textAlign = TextAlign.Center)
-        Text(if (M.canEdit) "A plan is a few goals, each with the steps to get there. Add the first goal." else "The team's goals show up here once they're added.", style = T.sub, color = P.secondary, textAlign = TextAlign.Center)
-        if (M.canEdit) Button(onClick = { nav.push(Screen.NewGoal) }) { Text("Add a goal") }
+        Text(if (M.canEdit) "A plan is a few goals, each with the milestones to get there. Add the first goal." else "The team's goals show up here once they're added.", style = T.sub, color = P.secondary, textAlign = TextAlign.Center)
+        if (M.canEdit) Button(onClick = { nav.push(Screen.NewGoal()) }) { Text("Add a goal") }
         WebPlan()
     }
 }
@@ -472,36 +530,55 @@ private fun PlanDay(label: String?, day: Int?, onPick: (Int) -> Unit) {
 private fun AddButton(saving: Boolean, ready: Boolean, onClick: () -> Unit) = TextButton(onClick = onClick, enabled = ready && !saving) { Text(if (saving) "Adding" else "Add", fontWeight = FontWeight.SemiBold) }
 
 @Composable
-fun NewGoalScreen() {
+private fun ManagerRow(who: List<String>, pick: () -> Unit) =
+    ValueRow("Project manager", if (who.isEmpty()) "Decide later" else who.mapNotNull { M.person(it)?.firstName }.joinToString(", "), onClick = pick)
+
+@Composable
+fun NewGoalScreen(boardId: String = "goals") {
     val nav = LocalNav.current
     val scope = rememberCoroutineScope()
     val comp = M.upcoming.firstOrNull { it.isCompetition && !it.isNotCompeting }
     var title by rememberSaveable { mutableStateOf("") }
     var due by rememberSaveable { mutableStateOf(comp?.dayKey ?: Day.inDays(21)) }
-    var board by rememberSaveable { mutableStateOf("goals") }
+    var board by rememberSaveable { mutableStateOf(boardId) }
+    var who by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var people by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     Page("Add a goal", tint = Brand.violet, actions = {
         AddButton(saving, title.isNotBlank()) {
             saving = true
-            scope.launch { runCatching { M.addGoal(title.trim(), due, board) }.onSuccess { nav.pop() }.onFailure { M.toast = AppModel.friendly(it); saving = false } }
+            scope.launch { runCatching { M.addGoal(title.trim(), due, board, who) }.onSuccess { nav.pop() }.onFailure { M.toast = AppModel.friendly(it); saving = false } }
         }
     }) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding()) {
-            FormSection(footer = "Something big the team has to reach. Add the steps to get there next.") { PlainField(title, { title = it }, "Robot designed", style = T.title3) }
+            FormSection(footer = "Something big the team has to reach. Add the milestones to get there next.") { PlainField(title, { title = it }, "Robot designed", style = T.title3) }
             FormSection(footer = comp?.let { "${it.title} is ${Day.pretty(it.dayKey)}." }) {
                 PlanDay("Due", SeasonPlan.day(due)) { due = SeasonPlan.iso(it) }
                 ChoiceRow("Whose goal", board, listOf("goals" to "The whole team") + M.boards.map { it.id to it.name }) { board = it }
+                ManagerRow(who) { people = true }
             }
         }
+        if (people) PeoplePicker("Project manager", who, { people = false }) { who = it }
     }
 }
 
-/** A step starts out right after the goal's last one, waiting on it: usually only the name needs typing. */
+/** A milestone, for a goal you can change. Its dates and what it waits on start over with the goal; what you typed stays. */
 @Composable
-fun NewStepScreen(goalId: String) {
+fun NewMilestoneScreen(startGoal: String, boardId: String) {
+    val plan = M.seasonPlan
+    val goals = plan.rows.values.filter { it.item.isGoal && !it.item.done }.sortedWith(compareBy({ it.due ?: Int.MAX_VALUE }, { it.item.position }))
+    var goalId by rememberSaveable { mutableStateOf(startGoal.ifEmpty { goals.firstOrNull()?.id ?: "" }) }
+    val title = rememberSaveable { mutableStateOf("") }
+    val dod = rememberSaveable { mutableStateOf("") }
+    val who = rememberSaveable { mutableStateOf(emptyList<String>()) }
+    key(goalId) { MilestoneForm(plan, goalId, boardId, goals.map { it.id to it.item.title }, title, dod, who) { goalId = it } }
+}
+
+/** It starts out right after the goal's last one, waiting on it: usually only the name needs typing. */
+@Composable
+private fun MilestoneForm(plan: SeasonPlan, goalId: String, boardId: String, goals: List<Pair<String, String>>, titleState: MutableState<String>, dodState: MutableState<String>, whoState: MutableState<List<String>>, onGoal: (String) -> Unit) {
     val nav = LocalNav.current
     val scope = rememberCoroutineScope()
-    val plan = M.seasonPlan
     val g = plan.rows[goalId]
     val steps = plan.stepsOf(goalId).map { plan.rows.getValue(it) }
     val last = remember { steps.filter { it.due != null && !it.item.isGoal }.maxWithOrNull(compareBy({ it.due }, { it.item.id })) }
@@ -511,33 +588,36 @@ fun NewStepScreen(goalId: String) {
         if (g?.due != null && g.due >= plan.today) { d = minOf(d, g.due); s = minOf(s, d) }
         s to d
     }
-    var title by rememberSaveable { mutableStateOf("") }
+    var title by titleState
+    var dod by dodState
+    var who by whoState
     var start by rememberSaveable { mutableStateOf(first.first) }
     var due by rememberSaveable { mutableStateOf(first.second) }
     var waits by rememberSaveable { mutableStateOf(if (last != null && !last.item.done && last.due!! < first.first) last.item.id else "") }
-    var board by rememberSaveable { mutableStateOf(listOf(g?.item?.subteamId, last?.item?.subteamId, M.profile?.subteamIds?.firstOrNull()).firstOrNull { id -> M.boards.any { it.id == id } } ?: M.boards.firstOrNull()?.id ?: "") }
-    var who by remember { mutableStateOf(emptyList<String>()) }
+    var board by rememberSaveable { mutableStateOf(listOf(boardId, g?.item?.subteamId, last?.item?.subteamId, M.profile?.subteamIds?.firstOrNull()).firstOrNull { id -> M.boards.any { it.id == id } } ?: M.boards.firstOrNull()?.id ?: "") }
     var people by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
-    Page("Add a step", tint = Brand.violet, actions = {
+    Page("Add a milestone", tint = Brand.violet, actions = {
         AddButton(saving, title.isNotBlank() && board.isNotEmpty()) {
             saving = true
             scope.launch {
-                runCatching { M.addStep(goalId, title.trim(), board, SeasonPlan.iso(start), SeasonPlan.iso(due), waits, who) }
+                runCatching { M.addMilestone(goalId, title.trim(), board, SeasonPlan.iso(start), SeasonPlan.iso(due), waits, who, dod.trim()) }
                     .onSuccess { nav.pop() }.onFailure { M.toast = AppModel.friendly(it); saving = false }
             }
         }
     }) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding()) {
-            FormSection(footer = g?.let { "For “${it.item.title}”${it.due?.let { d -> ", due ${short(d)}" } ?: ""}." }) { PlainField(title, { title = it }, "What has to get done", style = T.title3) }
+            FormSection(footer = g?.let { "For “${it.item.title}”${it.due?.let { d -> ", due ${short(d)}" } ?: ""}." }) { PlainField(title, { title = it }, "Drivetrain drives", style = T.title3) }
             FormSection {
+                ChoiceRow("Goal", goalId, goals, onPick = onGoal)
                 ChoiceRow("Subteam", board, M.boards.map { it.id to it.name }) { board = it }
                 PlanDay("Starts", start) { start = it; due = maxOf(due, it) }
                 PlanDay("Due", due) { due = it; start = minOf(start, it) }
                 ChoiceRow("Can't start until", waits, listOf("" to "Any time") + steps.filter { !it.item.done }.map { it.item.id to "${it.item.title} is done" }) { waits = it }
-                ValueRow("Who", if (who.isEmpty()) "Decide later" else who.mapNotNull { M.person(it)?.firstName }.joinToString(", "), onClick = { people = true })
+                ManagerRow(who) { people = true }
             }
+            FormSection("Done when", "It goes in the Milestones section of the subteam's board.") { PlainField(dod, { dod = it }, "Like: drives a full match without a fault") }
         }
-        if (people) PeoplePicker("Who", who, { people = false }) { who = it }
+        if (people) PeoplePicker("Project manager", who, { people = false }) { who = it }
     }
 }

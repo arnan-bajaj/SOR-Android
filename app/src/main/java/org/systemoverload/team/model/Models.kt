@@ -82,6 +82,8 @@ data class TaskItem(
     val blockedBy: List<String>, val isGoal: Boolean, val flagged: Boolean, val archived: Boolean, val seasonId: String,
     val position: Double, val createdBy: String, val createdAt: Double, val updatedAt: Double, val commentCount: Int,
     val estHours: String, val subsystem: String, val dod: String, val reminders: List<Int>, val photos: List<PhotoRef>,
+    /** On the Timeline as a milestone. Null on cards from before it: see `AppModel.isMilestone`. */
+    val milestone: Boolean? = null,
 ) {
     constructor(id: String, d: Doc) : this(
         id, d.str("title"), d.str("description"), d.str("columnId"), d.str("subteamId"),
@@ -93,6 +95,7 @@ data class TaskItem(
         (d["estHours"] as? Number)?.let { n -> if (n.toDouble() % 1.0 == 0.0) n.toLong().toString() else n.toString() } ?: d.str("estHours"),
         d.str("subsystem"), d.str("dod"), d.ints("reminders"),
         d.docs("photos").map { PhotoRef(it.str("id"), it.num("exp"), it.str("by")) },
+        d["milestone"] as? Boolean,
     )
     /** The deadline that counts now: the second one if there is one. */
     val effectiveDue: String get() = newDueDate.ifEmpty { dueDate }

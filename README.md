@@ -2,6 +2,10 @@
 
 **Wrapped is hidden until it's released (1.2.0):** the two owners pick Off, So far or Overall for each season on You › Release Wrapped (`ui/screens/ReleaseWrapped.kt` and `data/WrappedRelease.kt`). It's saved in `settings/wrapped`, which the website and both apps share, so a change reaches everyone without an update. Badges count released seasons only.
 
+**Milestones (2026-12-28):** what the Timeline's goals are made of (a step, in the code) is a milestone: `tasks/{id}.milestone`, or, on older cards, part of a goal with a start and a due date (`AppModel.isMilestone`). Goals and milestones have a project manager instead of an owner (still `assigneeUids`, so Slack and notifications reach them), are kept out of a board's columns, and sit in its first tab, Milestones (`BoardMilestones` in `ui/screens/Timeline.kt`). The website and SOR-iOS follow the same rule; change all three together.
+
+**1.3.0:** the redesign from 2026-12-27 (Home hero, 8-point grid, type scale, layered glass) is on the `redesign-1.3.0` branch, not in 1.2.1.
+
 A native Android app (Kotlin, Jetpack Compose) for the FRC 6059 System Overload team board. It reads and writes the same
 Firestore database as the website (https://team.systemoverload.org) and the iPhone app, under the same `firestore.rules`.
 Every write mirrors the website's document shapes, so the website, the Slack bot and both apps stay in step.

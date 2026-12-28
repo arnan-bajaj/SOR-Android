@@ -64,7 +64,7 @@ fun AppModel.startDemo() {
         demoDocs["t$i"] = mapOf(
             "title" to s.title, "subteamId" to s.board, "columnId" to s.col, "assigneeUids" to s.who, "dueDate" to (s.due?.let { day(it) } ?: ""),
             "priority" to s.pri, "checklist" to s.list.map { mapOf("text" to it.first, "done" to it.second) }, "position" to (i * 1000).toDouble(),
-            "createdBy" to "demo-you", "createdAt" to 0, "commentCount" to if (i == 0) 1 else 0,
+            "createdBy" to "demo-you", "createdAt" to 0, "commentCount" to if (i == 0) 1 else 0, "milestone" to (i in listOf(1, 3, 4, 5, 8)),
         )
     }
     // A plan for the Timeline: when each starts, and two that wait on another (cutting gussets is held up by the CAD)

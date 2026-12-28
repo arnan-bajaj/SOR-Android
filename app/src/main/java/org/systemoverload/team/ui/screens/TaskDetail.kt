@@ -72,6 +72,9 @@ private fun TaskDetail(t: TaskItem) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val edit = M.canEdit
+    // Goals and milestones get a project manager's questions first; what only a task needs moves to Details
+    val plan = M.onPlan(t)
+    val step = plan && !t.isGoal
     var comments by remember { mutableStateOf(listOf<Comment>()) }
     var comment by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
@@ -96,45 +99,56 @@ private fun TaskDetail(t: TaskItem) {
                     }
                 }
             }
-            FormSection {
+            FormSection(footer = if (plan) M.leadTime(t.effectiveDue).ifEmpty { null } else null) {
                 ChoiceRow("Status", t.columnId, M.columnsFor(t.subteamId).map { it.id to it.name }, edit) { M.move(t, it) }
                 RowDivider()
-                ChoiceRow("Priority", t.priority, Priority.entries.map { it to it.label }, edit) { M.update(t, mapOf("priority" to it.name)) }
-                RowDivider()
-                DayRow("Start date", t.startDate, edit) { M.update(t, mapOf("startDate" to it)) }
-                RowDivider()
+                if (!plan) PriorityRow(t, edit)
+                if (!t.isGoal || t.startDate.isNotEmpty()) {
+                    DayRow("Start date", t.startDate, edit) { M.update(t, mapOf("startDate" to it)) }
+                    RowDivider()
+                }
                 DayRow("Due", t.dueDate, edit, addLabel = "Add a due date", addDefault = { Day.inDays(7) }) { M.update(t, mapOf("dueDate" to it)) }
                 RowDivider()
                 FormRow(onClick = { picking = "owners" }, enabled = edit) {
-                    Text("Owner", style = T.body, modifier = Modifier.weight(1f))
+                    Text(if (!plan) "Owner" else if (t.assigneeUids.size > 1) "Project managers" else "Project manager", style = T.body, modifier = Modifier.weight(1f))
                     if (t.assigneeUids.isEmpty()) Text("Nobody", color = P.secondary)
                     else { AvatarStack(t.assigneeUids); Text(t.assigneeUids.mapNotNull { M.person(it)?.firstName }.joinToString(", "), color = P.secondary, maxLines = 1, modifier = Modifier.widthIn(max = 160.dp)) }
                 }
             }
+            if (step) FormSection {
+                DepsRows("Waits on", t, edit) { picking = "deps" }
+                val after = M.tasks.filter { t.id in it.blockedBy }
+                if (after.isNotEmpty()) {
+                    RowDivider()
+                    ValueRow("Holds up", "${after.size}")
+                    after.forEach { TaskLinkRow(it) }
+                }
+            }
+            if (plan) FormSection("Done when") {
+                EditField(t.dod, "Like: drives a full match without a fault", edit) { M.update(t, mapOf("dod" to it)) }
+            }
             FormSection("Remind in Slack",
-                if (t.dueDate.isEmpty()) "Give it a due date to get reminders." else "Posted in the board's Slack channel when that much of the time to the due date has gone by. The people on it get a push too.") {
+                if (t.dueDate.isEmpty()) "Give it a due date to get reminders." else if (plan) "The project manager gets a Slack message and a push when that much of the time to the due date has gone by." else "Posted in the board's Slack channel when that much of the time to the due date has gone by. The people on it get a push too.") {
                 ReminderChips(t.reminders, edit && t.dueDate.isNotEmpty()) { M.update(t, mapOf("reminders" to it)) }
             }
             GoalSection(t, edit) { picking = "parts" }
             FormSection("Details") {
+                if (plan) PriorityRow(t, edit)
                 ValueRow("Backup", if (t.backupUids.isEmpty()) "Nobody" else t.backupUids.mapNotNull { M.person(it)?.firstName }.joinToString(", "), { picking = "backups" }, edit)
                 if (t.dueDate.isNotEmpty() || t.newDueDate.isNotEmpty()) {
                     RowDivider()
                     DayRow("Second deadline", t.newDueDate, edit) { M.update(t, mapOf("newDueDate" to it)) }
                 }
-                RowDivider()
-                ValueRow("Blocked by", if (t.blockedBy.isEmpty()) "Nothing" else t.blockedBy.mapNotNull { M.task(it)?.title }.joinToString(", "), { picking = "deps" }, edit)
-                t.blockedBy.mapNotNull { M.task(it) }.forEach { d ->
-                    FormRow(onClick = { nav.push(Screen.Task(d.id)) }) {
-                        Icon(if (M.isDone(d)) Icons.Default.CheckCircle else if (M.isLate(d)) Icons.Default.Error else Icons.Outlined.Circle, null,
-                            Modifier.size(18.dp), tint = if (M.isLate(d) && !M.isDone(d)) Brand.red else P.secondary)
-                        Text(d.title, style = T.sub, color = if (M.isDone(d)) P.secondary else P.text)
-                    }
+                if (!step) {
+                    RowDivider()
+                    DepsRows("Blocked by", t, edit) { picking = "deps" }
                 }
-                RowDivider()
-                Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Est. hours", style = T.body)
-                    EditField(t.estHours, "0", edit, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal)) { M.update(t, mapOf("estHours" to it)) }
+                if (!plan || t.estHours.isNotEmpty()) {
+                    RowDivider()
+                    Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Est. hours", style = T.body)
+                        EditField(t.estHours, "0", edit, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal)) { M.update(t, mapOf("estHours" to it)) }
+                    }
                 }
                 RowDivider()
                 Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -143,9 +157,11 @@ private fun TaskDetail(t: TaskItem) {
                 }
                 RowDivider()
                 ToggleRow("Flag for attention", t.flagged, enabled = edit, icon = Icons.Default.Flag) { M.update(t, mapOf("flagged" to it)) }
-                RowDivider()
-                Text("Definition of done", style = T.caption, color = P.secondary, modifier = Modifier.padding(start = 14.dp, top = 10.dp))
-                EditField(t.dod, "How will you know this is finished?", edit) { M.update(t, mapOf("dod" to it)) }
+                if (!plan) {
+                    RowDivider()
+                    Text("Definition of done", style = T.caption, color = P.secondary, modifier = Modifier.padding(start = 14.dp, top = 10.dp))
+                    EditField(t.dod, "How will you know this is finished?", edit) { M.update(t, mapOf("dod" to it)) }
+                }
             }
             PhotosSection(t, edit && !M.isDone(t)) { reporting = it }
             val agendas = M.agendas.filter { !it.removed && t.id in it.taskIds }
@@ -153,7 +169,7 @@ private fun TaskDetail(t: TaskItem) {
                 agendas.forEach { a -> FormRow(onClick = { nav.push(Screen.Agenda(a.id)) }) { Icon(Icons.Default.ListAlt, null, tint = P.secondary); Text("${a.title} · ${Day.pretty(a.date)}") } }
             }
             FormSection("Notes") { EditField(t.description, "Add notes", edit, minLines = 3) { M.update(t, mapOf("description" to it)) } }
-            FormSection("Checklist") {
+            FormSection(if (plan) "Deliverables" else "Checklist") {
                 t.checklist.forEachIndexed { i, item ->
                     FormRow(onClick = { M.setChecklist(t, t.checklist.toMutableList().also { it[i] = item.copy(done = !item.done) }) }, enabled = edit) {
                         Icon(if (item.done) Icons.Default.CheckCircle else Icons.Outlined.Circle, null, tint = if (item.done) Brand.green else P.secondary)
@@ -164,7 +180,7 @@ private fun TaskDetail(t: TaskItem) {
                 }
                 if (edit) Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.AddCircleOutline, null, tint = P.secondary)
-                    PlainField(newItem, { newItem = it }, "Add a step", singleLine = true, keyboard = KeyboardOptions(imeAction = ImeAction.Done))
+                    PlainField(newItem, { newItem = it }, if (plan) "Add something it has to include" else "Add an item", singleLine = true, keyboard = KeyboardOptions(imeAction = ImeAction.Done))
                     val text = newItem.trim()
                     if (text.isNotEmpty()) TextButton(onClick = { M.setChecklist(t, t.checklist + ChecklistItem(text, false)); newItem = "" }) { Text("Add") }
                 }
@@ -207,17 +223,41 @@ private fun TaskDetail(t: TaskItem) {
     }
 
     when (picking) {
-        "owners" -> PeoplePicker("Owner", t.assigneeUids, { picking = null }) { M.update(t, mapOf("assigneeUids" to it)) }
+        "owners" -> PeoplePicker(if (plan) "Project manager" else "Owner", t.assigneeUids, { picking = null }) { M.update(t, mapOf("assigneeUids" to it)) }
         "backups" -> PeoplePicker("Backup", t.backupUids, { picking = null }) { M.update(t, mapOf("backupUids" to it)) }
-        "deps" -> TaskPicker("Blocked by", t.blockedBy, t.id, { picking = null }) { link(t, "blockedBy", it) }
+        "deps" -> TaskPicker(if (plan) "Waits on" else "Blocked by", t.blockedBy, t.id, { picking = null }) { link(t, "blockedBy", it) }
         "parts" -> TaskPicker("What it's made of", t.childIds, t.id, { picking = null }) { link(t, "childIds", it) }
     }
     reporting?.let { ReportSheet(it) { reporting = null } }
 }
 
-/** What it waits on, or a goal's steps. Two that wait on each other could never start. */
+/** What it waits on, or what a goal is made of. Two that wait on each other could never start. */
 private fun link(t: TaskItem, field: String, ids: List<String>) {
     if (M.setLinks(t.id, field, ids) == null) M.toast = "That would go in a circle: one of those already waits for “${t.title}”."
+}
+
+@Composable
+private fun PriorityRow(t: TaskItem, edit: Boolean) {
+    ChoiceRow("Priority", t.priority, Priority.entries.map { it to it.label }, edit) { M.update(t, mapOf("priority" to it.name)) }
+    RowDivider()
+}
+
+/** What has to be done first, each opening its own card. */
+@Composable
+private fun DepsRows(label: String, t: TaskItem, edit: Boolean, pick: () -> Unit) {
+    val deps = t.blockedBy.mapNotNull { M.task(it) }
+    ValueRow(label, if (t.blockedBy.isEmpty()) "Nothing" else deps.joinToString(", ") { it.title }, pick, edit)
+    deps.forEach { TaskLinkRow(it) }
+}
+
+@Composable
+private fun TaskLinkRow(d: TaskItem) {
+    val nav = LocalNav.current
+    FormRow(onClick = { nav.push(Screen.Task(d.id)) }) {
+        Icon(if (M.isDone(d)) Icons.Default.CheckCircle else if (M.isLate(d)) Icons.Default.Error else Icons.Outlined.Circle, null,
+            Modifier.size(18.dp), tint = if (M.isLate(d) && !M.isDone(d)) Brand.red else P.secondary)
+        Text(d.title, style = T.sub, color = if (M.isDone(d)) P.secondary else P.text)
+    }
 }
 
 /** "This is an overall goal": done automatically once every task in it is done. */
@@ -243,6 +283,7 @@ private fun GoalSection(t: TaskItem, edit: Boolean, pickParts: () -> Unit) {
             }
             if (edit) FormRow(onClick = pickParts) { Text(if (parts.isEmpty()) "Choose the tasks it's made of" else "Change its tasks", color = P.accent) }
         }
+        if (!t.isGoal) ToggleRow("This is a milestone", M.isMilestone(t), "It sits in the board's Milestones, with a project manager. Everyday tasks stay in the columns.", edit) { M.update(t, mapOf("milestone" to it)) }
         M.tasks.filter { it.isGoal && t.id in it.childIds }.forEach { g ->
             FormRow(onClick = { nav.push(Screen.Task(g.id)) }) { Icon(Icons.Default.TrackChanges, null, tint = P.secondary); Text("Part of goal: ${g.title}", style = T.sub) }
         }
