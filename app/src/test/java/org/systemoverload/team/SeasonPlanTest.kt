@@ -53,7 +53,7 @@ class SeasonPlanTest {
             SeasonPlan.Item("cad", subteamId = "cad", startDate = "2027-01-10", dueDate = "2027-01-20"), SeasonPlan.Item("loose", subteamId = "mech", dueDate = "2027-01-15"),
             SeasonPlan.Item("biz goal", subteamId = "goals", dueDate = "2027-01-30", childIds = listOf("biz"), isGoal = true), SeasonPlan.Item("biz", subteamId = "biz", dueDate = "2027-01-29"),
         ), 20810)
-        fun on(sub: String) = plan.milestones { it.item.subteamId == sub }.joinToString(";") { s -> "${s.title}: " + s.lines.joinToString(",") { "${it.id}.${it.depth}" } }
+        fun on(sub: String) = plan.milestones { it.item.subteamId == sub }.joinToString(";") { s -> "${s.goal?.id ?: s.title}: " + s.lines.joinToString(",") { "${it.id}.${it.depth}" } }
         assertEquals("team: mech goal.0,mech.1;Not part of a goal: loose.0", on("mech"))
         assertEquals("team: elec.0", on("elec"))
         assertEquals("biz goal: biz.0", on("biz"))
