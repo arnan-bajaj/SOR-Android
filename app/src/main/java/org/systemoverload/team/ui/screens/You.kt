@@ -43,9 +43,8 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
     LaunchedEffect(Unit) { M.wantReports() }
     wrappedOpen?.let { s -> WrappedStory(s) { wrappedOpen = null } }
     val teams = (M.profile?.subteamIds ?: emptyList()).mapNotNull { M.subteam(it) }
-    val color = teams.firstOrNull()?.color ?: Brand.blue // lit in your first subteam's colour
-    HeroPage(color, hero = {
-        HeroSurface(color, Icons.Default.Person, gap = Space.s2) {
+    HeroPage(hero = {
+        HeroSurface(bottom = Space.s1 + HERO_OVERLAP, gap = Space.s2) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
                 Box(Modifier.metalRing(3.dp)) { Avatar(M.profile?.name ?: "", M.authPhoto, 64.dp) }
                 HeroTitle(M.profile?.name ?: "", Modifier.weight(1f), detail = M.authEmail)
@@ -59,39 +58,39 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
     }) {
             FormSection {
                 NavRow("Ask the Helper", Icons.Default.AutoAwesome, Brand.violet) { nav.push(Screen.Helper) }
-                RowDivider()
+                RowDivider(icon = true)
                 NavRow("Notifications", Icons.Default.NotificationsActive, Brand.red) { nav.push(Screen.Notifications) }
             }
-            FormSection("Appearance") {
-                Segmented(listOf("system" to "Match phone", "dark" to "Dark", "light" to "Light"), appearance, Modifier.padding(12.dp)) { setAppearance(it) }
-                Segmented(listOf("glass" to "Glass", "metal" to "Liquid Metal"), LookPref.coming ?: LookPref.current, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { LookPref.change(it) }
+            FormSection(title = "Appearance") {
+                Segmented(listOf("system" to "Match phone", "dark" to "Dark", "light" to "Light"), appearance, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp)) { setAppearance(it) }
+                Segmented(listOf("glass" to "Glass", "metal" to "Liquid Metal"), LookPref.coming ?: LookPref.current, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { LookPref.change(it) }
             }
-            if (M.profile?.memberType != "parent" && M.wrappedSeasons.isNotEmpty()) FormSection("Wrapped", "Your season in a few cards, and every badge you've collected.") {
+            if (M.profile?.memberType != "parent" && M.wrappedSeasons.isNotEmpty()) FormSection(title = "Wrapped", footer = "Your season in a few cards, and every badge you've collected.") {
                 NavRow("Badges", Icons.Default.EmojiEvents, Brand.amber) { nav.push(Screen.Badges) }
                 M.wrappedSeasons.forEach { s ->
-                    RowDivider()
+                    RowDivider(icon = true)
                     NavRow(s.name, Icons.Default.AutoAwesome, Brand.violet, badge = if (M.wrappedRelease(s) == WrappedRelease.SoFar) "So far" to Brand.violet else null) { wrappedOpen = s }
                 }
             }
-            FormSection("Team") {
+            FormSection(title = "Team") {
                 NavRow("Team", Icons.Default.Groups, Brand.blue, badge = if (M.isAdmin && M.pendingPeople.isNotEmpty()) "${M.pendingPeople.size} waiting" to Brand.red else null) { nav.push(Screen.Team) }
-                if (M.canSeeBoardRoom) { RowDivider(); NavRow("Board Room", Icons.Default.Lock, Brand.red) { nav.push(Screen.BoardRoom) } }
-                RowDivider(); NavRow("Analytics", Icons.Default.BarChart, Brand.teal) { nav.push(Screen.Analytics) }
-                RowDivider(); NavRow("Archive", Icons.Default.Archive, Brand.gray) { nav.push(Screen.Archive) }
-                if (M.isHelperReviewer) { RowDivider(); NavRow("Helper Chats", Icons.Default.AutoAwesome, Brand.violet) { nav.push(Screen.HelperChats) } }
-                if (M.isAdmin) { RowDivider(); NavRow("Reports", Icons.Default.Report, Brand.orange, badge = if (M.openReports.isNotEmpty()) "${M.openReports.size} open" to Brand.orange else null) { nav.push(Screen.Reports) } }
-                if (M.isOwner) { RowDivider(); NavRow("Send a Notification", Icons.AutoMirrored.Filled.Send, Brand.blue) { nav.push(Screen.SendNotification) } }
-                if (M.isOwner) { RowDivider(); NavRow("People's Notifications", Icons.Default.NotificationsActive, Brand.red) { nav.push(Screen.PeopleNotifications) } }
-                if (M.isOwner) { RowDivider(); NavRow("Require an Update", Icons.Default.SystemUpdate, Brand.violet) { nav.push(Screen.RequireUpdate) } }
-                if (M.isOwner) { RowDivider(); NavRow("Release Wrapped", Icons.Default.EmojiEvents, Brand.amber) { nav.push(Screen.ReleaseWrapped) } }
-                if (M.isLead) { RowDivider(); NavRow("Signup Records", Icons.Default.Description, Brand.amber) { nav.push(Screen.SignupRecords) } }
+                if (M.canSeeBoardRoom) { RowDivider(icon = true); NavRow("Board Room", Icons.Default.Lock, Brand.red) { nav.push(Screen.BoardRoom) } }
+                RowDivider(icon = true); NavRow("Analytics", Icons.Default.BarChart, Brand.teal) { nav.push(Screen.Analytics) }
+                RowDivider(icon = true); NavRow("Archive", Icons.Default.Archive, Brand.gray) { nav.push(Screen.Archive) }
+                if (M.isHelperReviewer) { RowDivider(icon = true); NavRow("Helper Chats", Icons.Default.AutoAwesome, Brand.violet) { nav.push(Screen.HelperChats) } }
+                if (M.isAdmin) { RowDivider(icon = true); NavRow("Reports", Icons.Default.Report, Brand.orange, badge = if (M.openReports.isNotEmpty()) "${M.openReports.size} open" to Brand.orange else null) { nav.push(Screen.Reports) } }
+                if (M.isOwner) { RowDivider(icon = true); NavRow("Send a Notification", Icons.AutoMirrored.Filled.Send, Brand.blue) { nav.push(Screen.SendNotification) } }
+                if (M.isOwner) { RowDivider(icon = true); NavRow("People's Notifications", Icons.Default.NotificationsActive, Brand.red) { nav.push(Screen.PeopleNotifications) } }
+                if (M.isOwner) { RowDivider(icon = true); NavRow("Require an Update", Icons.Default.SystemUpdate, Brand.violet) { nav.push(Screen.RequireUpdate) } }
+                if (M.isOwner) { RowDivider(icon = true); NavRow("Release Wrapped", Icons.Default.EmojiEvents, Brand.amber) { nav.push(Screen.ReleaseWrapped) } }
+                if (M.isLead) { RowDivider(icon = true); NavRow("Signup Records", Icons.Default.Description, Brand.amber) { nav.push(Screen.SignupRecords) } }
             }
-            FormSection("Safety", "Long-press a comment, photo or message to report it or block its author. The Board reviews every report.") {
+            FormSection(title = "Safety", footer = "Long-press a comment, photo or message to report it or block its author. The Board reviews every report.") {
                 NavRow("Blocked People", Icons.Default.Block, Brand.gray) { nav.push(Screen.Blocked) }
             }
-            FormSection("About") {
+            FormSection(title = "About") {
                 NavRow("Privacy Policy", Icons.Default.PrivacyTip, Brand.blue) { openInCustomTab(context, "${AppModel.SITE}/privacy") }
-                RowDivider()
+                RowDivider(icon = true)
                 NavRow("Help and Support", Icons.AutoMirrored.Filled.HelpOutline, Brand.teal) { openInCustomTab(context, "${AppModel.SITE}/support") }
                 RowDivider()
                 ValueRow("Version", M.version)
@@ -140,7 +139,7 @@ private fun HeroChip(text: String, dot: Color? = null) {
 @Composable
 fun NavRow(title: String, icon: ImageVector, color: Color, badge: Pair<String, Color>? = null, onClick: () -> Unit) {
     FormRow(onClick = onClick) {
-        IconTile(icon, color, 30.dp)
+        IconTile(icon, color)
         Text(title, style = T.body, modifier = Modifier.weight(1f))
         if (badge != null) Text(badge.first, style = T.captionStrong, color = Color.White,
             modifier = Modifier.clip(CircleShape).background(badge.second).padding(horizontal = 8.dp, vertical = 4.dp))

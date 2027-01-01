@@ -44,8 +44,8 @@ fun TasksScreen() {
     val late = open.count { M.isLate(it) }
     val soon = open.count { !M.isLate(it) && (Day.until(it.effectiveDue) ?: 99) <= 3 }
     val summary = if (open.isEmpty()) "Nothing on your list right now" else if (soon == 0) "Nothing of yours is due in the next 3 days" else "$soon of yours ${if (soon == 1) "is" else "are"} due in the next 3 days"
-    HeroPage(Brand.blue, hero = {
-        HeroSurface(Brand.blue, Icons.Default.Checklist) {
+    HeroPage(hero = {
+        HeroSurface {
             Row { HeroTitle("Tasks", Modifier.weight(1f), M.currentSeason.name, summary); HelperButton() }
         }
     }) {
@@ -56,14 +56,14 @@ fun TasksScreen() {
             if ("subteams" !in M.loaded) Box(Modifier.padding(16.dp)) { SkeletonRows(6, 52.dp) }
             FormSection {
                 BoardRow("My Work", P.accent, Icons.Default.Person, open.size) { nav.push(Screen.Board("mine")) }
-                RowDivider()
+                RowDivider(icon = true)
                 BoardRow("Action Items", Brand.cyan, Icons.Default.Checklist, M.myOpenActionItems.size) { nav.push(Screen.ActionItems()) }
-                RowDivider()
+                RowDivider(icon = true)
                 BoardRow("Timeline", Brand.indigo, Icons.Default.Timeline, 0) { nav.push(Screen.Timeline) }
             }
-            FormSection("Boards") {
+            FormSection(title = "Boards") {
                 M.boards.forEachIndexed { i, s ->
-                    if (i > 0) RowDivider()
+                    if (i > 0) RowDivider(icon = true)
                     BoardRow(s.name, s.color, boardIcon(s.id), M.tasks.count { it.subteamId == s.id && !M.isDone(it) }) { nav.push(Screen.Board(s.id)) }
                 }
             }
@@ -76,7 +76,7 @@ fun TasksScreen() {
 @Composable
 fun BoardRow(name: String, color: Color, icon: androidx.compose.ui.graphics.vector.ImageVector, count: Int, onClick: () -> Unit) {
     FormRow(onClick = onClick) {
-        IconTile(icon, color, 34.dp)
+        IconTile(icon, color)
         Text(name, style = T.bodyMedium.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
         if (count > 0) Text("$count", color = P.secondary)
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = P.tertiary)
@@ -187,7 +187,7 @@ fun TaskRow(task: TaskItem, showBoard: Boolean = false, menu: Boolean = false, o
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (showBoard) M.subteam(task.subteamId)?.let { s ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) {
                             SubteamDot(s.color, 7.dp); Spacer(Modifier.width(4.dp)); Text(s.name, style = T.caption, color = P.secondary)
                         }
                     }
@@ -266,20 +266,21 @@ fun NewTaskScreen(subteamId: String? = null, columnId: String? = null, onDone: (
     }
 
     val on = M.subteam(board) // lit in the colour of the board it's going on
-    AppBackground(on?.color ?: Brand.blue) {
+    AppBackground {
         Column(Modifier.fillMaxSize()) {
-            HeroSurface(on?.color ?: Brand.blue, Icons.Default.Add, bottom = Space.s2, gap = Space.s1) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDone, contentPadding = PaddingValues(0.dp)) { Text("Cancel", color = P.text) }
-                    Spacer(Modifier.weight(1f))
-                    if (saving) CircularProgressIndicator(Modifier.size(22.dp).padding(end = 8.dp), strokeWidth = 2.dp)
-                    else TextButton(onClick = { save() }, enabled = canAdd) { Text("Add", fontWeight = FontWeight.SemiBold, color = P.text.copy(alpha = if (canAdd) 1f else 0.4f)) }
+            HeroSurface(bottom = Space.s1) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
+                    HeroTitle("New task", Modifier.weight(1f), M.currentSeason.name, on?.let { "For ${it.name}" } ?: "Pick a board")
+                    FilledIconButton(onClick = onDone, colors = IconButtonDefaults.filledIconButtonColors(containerColor = P.text.copy(alpha = 0.12f), contentColor = P.text)) { Icon(Icons.Default.Close, "Cancel") }
+                    Button(onClick = { save() }, enabled = canAdd, colors = ButtonDefaults.buttonColors(containerColor = P.text, contentColor = P.page,
+                        disabledContainerColor = P.text.copy(alpha = 0.12f), disabledContentColor = P.text.copy(alpha = 0.4f))) {
+                        if (saving) CircularProgressIndicator(Modifier.size(20.dp), color = P.text, strokeWidth = 2.dp) else Text("Add", fontWeight = FontWeight.SemiBold)
+                    }
                 }
-                HeroTitle("New task", detail = on?.let { "For ${it.name}" } ?: "Pick a board")
             }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(bottom = 24.dp)) {
                 FormSection {
-                    PlainField(title, { title = it }, "What needs doing?", style = T.title3)
+                    PlainField(title, { title = it }, "What needs doing?", style = T.title)
                     RowDivider()
                     PlainField(notes, { notes = it }, "Notes", minLines = 2)
                 }

@@ -108,7 +108,7 @@ fun LookCurtain() {
                     if (metal) "Liquid Metal" else "Glass", fontSize = 34.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
                     color = ink, modifier = if (metal) Modifier.metalText() else Modifier,
                 )
-                androidx.compose.material3.Text(if (metal) "The website's look" else "Soft colour behind frosted cards", fontSize = 15.sp, color = ink.copy(alpha = 0.6f))
+                androidx.compose.material3.Text(if (metal) "The website's look" else "Soft colour behind frosted cards", style = T.sub, color = ink.copy(alpha = 0.6f))
             }
         }
     }

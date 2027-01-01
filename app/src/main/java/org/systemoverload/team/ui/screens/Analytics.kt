@@ -43,7 +43,7 @@ import java.util.Locale
 fun AnalyticsScreen() {
     var tab by rememberSaveable { mutableStateOf("students") }
     LaunchedEffect(Unit) { M.wantTeamAttendance() }
-    Page("Analytics", tint = Brand.teal) {
+    Page("Analytics") {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Segmented(listOf("students" to "Students", "tasks" to "Tasks"), tab) { tab = it }
             if (tab == "students") Students() else TasksStats()
@@ -186,7 +186,7 @@ fun HelperChatsScreen() {
     val scope = rememberCoroutineScope()
     suspend fun load() { try { rows = M.helperLogs(limit) } catch (e: Exception) { failed = "Couldn't load the chats: ${AppModel.friendly(e)}" } }
     LaunchedEffect(limit) { load() }
-    Page("Helper Chats", tint = Brand.violet) {
+    Page("Helper Chats") {
         SearchField(query, { query = it }, Modifier.padding(horizontal = 16.dp), "Search by name or words")
         val r = rows
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

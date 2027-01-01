@@ -60,7 +60,7 @@ fun ReportSheet(target: ReportTarget, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = P.sheet) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(bottom = 24.dp)) {
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Report", style = T.title3, modifier = Modifier.weight(1f))
+                Text("Report", style = T.headline, modifier = Modifier.weight(1f))
                 if (sending) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                 else Button(onClick = {
                     val r = reason ?: return@Button

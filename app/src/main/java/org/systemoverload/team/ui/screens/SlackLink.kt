@@ -102,7 +102,7 @@ fun SlackLinkScreen() {
                         }.padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(command, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        Text(command, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = T.headline.fontSize)
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.Default.ContentCopy, "Copy", Modifier.size(18.dp), tint = P.accent)
                     }

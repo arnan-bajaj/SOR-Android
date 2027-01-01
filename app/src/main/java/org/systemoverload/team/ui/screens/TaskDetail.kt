@@ -46,7 +46,7 @@ import org.systemoverload.team.ui.*
 fun TaskDetailScreen(taskId: String) {
     val t = M.task(taskId)
     if (t == null) {
-        Page("Task") { EmptyNote("This task is gone. Someone archived or deleted it.", Modifier.padding(top = 60.dp)) }
+        Page("Task") { EmptyNote("This task is gone. Someone archived or deleted it.", Modifier.padding(top = 64.dp)) }
         return
     }
     TaskDetail(t)
@@ -92,7 +92,7 @@ private fun TaskDetail(t: TaskItem) {
     Page(M.subteam(t.subteamId)?.name ?: "Task", tint = M.subteam(t.subteamId)?.color ?: Brand.blue) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(bottom = 32.dp)) {
             FormSection {
-                EditField(t.title, "Title", edit, T.title3) { v -> if (v.isNotBlank() && v.trim() != t.title) M.update(t, mapOf("title" to v.trim())) }
+                EditField(t.title, "Title", edit, T.title) { v -> if (v.isNotBlank() && v.trim() != t.title) M.update(t, mapOf("title" to v.trim())) }
                 M.subteam(t.subteamId)?.let { s ->
                     Row(Modifier.padding(start = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         SubteamDot(s.color); Spacer(Modifier.width(8.dp)); Text(s.name, style = T.sub, color = P.secondary)

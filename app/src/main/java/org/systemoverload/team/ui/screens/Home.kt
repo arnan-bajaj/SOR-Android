@@ -1,5 +1,6 @@
 package org.systemoverload.team.ui.screens
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,23 +50,23 @@ fun HomeScreen() {
     // What Home is about right now: the meeting that's on (or open for check-in), else the next one
     val live = M.meetingNow ?: M.openShifts.firstOrNull()?.event
     val hero = live ?: nextMeeting()
-    val color = hero?.let { kindColor(it) } ?: Brand.blue
-    AppBackground(color) {
+    AppBackground {
         PullToRefreshBox(refreshing, onRefresh = {
             refreshing = true
             scope.launch { M.refreshCalendar(force = true); delay(600); refreshing = false }
         }) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                Hero(live, hero, color)
+            val scroll = rememberScrollState()
+            Column(Modifier.fillMaxSize().underClock(scroll, P.page).verticalScroll(scroll)) {
+                Hero(live, hero, scroll)
                 Column(
                     // The stats float up over the hero's lower edge
                     Modifier.layout { m, c ->
                         val up = HERO_OVERLAP.roundToPx(); val pl = m.measure(c)
                         layout(pl.width, pl.height - up) { pl.place(0, -up) }
                     }.padding(horizontal = Space.margin).padding(bottom = Space.s4),
-                    verticalArrangement = Arrangement.spacedBy(Space.s4),
+                    verticalArrangement = Arrangement.spacedBy(Space.s3),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.s3)) {
                         Stats()
                         if (M.demo) DemoBanner()
                     }
@@ -87,15 +88,33 @@ fun nextMeeting(): CalEvent? {
     return M.events.firstOrNull { !it.allDay && it.start > now && !M.isCancelled(it) && it.id != here }
 }
 
-/** Lit in the meeting's colour. It holds the screen's one big headline. */
+/** The robot, with the screen's one big headline on the glass over it. */
 @Composable
-private fun Hero(live: CalEvent?, m: CalEvent?, color: Color) {
+private fun Hero(live: CalEvent?, m: CalEvent?, scroll: ScrollState) {
     val nav = LocalNav.current
-    HeroSurface(color, m?.let { kindSymbol(it) }, gap = Space.s4) {
-        TopRow(quiet = m != null)
+    val competition = M.nextCompetition
+    RobotHero(scroll, top = { TopRow(quiet = m != null) }, tile = competition?.let { c -> { Countdown(c) } }) {
         if (live != null) HeroLive(live)
-        else if (m != null) HeroHeadline(m, "Next up · ${relative(m)}", false, Modifier.clip(RoundedCornerShape(Radius.row)).clickable { nav.push(Screen.Meeting(m.id)) })
-        else Text(greeting(), style = T.display)
+        else if (m != null) HeroHeadline(m, "Next up · ${relative(m)}", false, Modifier.clickable(null, null) { nav.push(Screen.Meeting(m.id)) })
+        else Text(greeting(), style = T.display, modifier = Modifier.optical(T.display))
+    }
+}
+
+/** The competition, as a small piece of glass over the headline's corner. */
+@Composable
+private fun Countdown(c: CalEvent) {
+    val nav = LocalNav.current
+    val days = maxOf(0, Day.until(c.dayKey) ?: 0)
+    Row(Modifier.clip(RoundedCornerShape(Radius.row)).clickable { nav.push(Screen.Meeting(c.id)) }.padding(start = Space.s1, end = Space.s2, top = Space.s1, bottom = Space.s1),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
+        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+            Ring(1f - minOf(days, 120) / 120f, Brand.red, 4.dp, Modifier.fillMaxSize())
+            Icon(Icons.Default.EmojiEvents, null, Modifier.size(14.dp), tint = Brand.red)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Space.s1)) {
+            Text("$days ${if (days == 1) "day" else "days"}", style = T.headline, modifier = Modifier.optical(T.headline))
+            Text("to competition", style = T.caption, color = P.secondary, modifier = Modifier.optical(T.caption))
+        }
     }
 }
 
@@ -109,9 +128,9 @@ private fun greeting(): String {
 private fun TopRow(quiet: Boolean) {
     val nav = LocalNav.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.half)) {
-            Text(Day.fmt(LocalDate.now(), "EEEE, MMMM d").uppercase(), style = T.tiny, color = P.text.copy(alpha = 0.7f))
-            if (quiet) Text(greeting(), style = T.headline, maxLines = 2)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.tight)) {
+            Text(Day.fmt(LocalDate.now(), "EEEE, MMMM d").uppercase(), style = T.tiny, color = P.text.copy(alpha = 0.7f), modifier = Modifier.optical(T.tiny))
+            if (quiet) Text(greeting(), style = T.headline, maxLines = 2, modifier = Modifier.optical(T.headline))
         }
         HelperButton()
         Spacer(Modifier.width(Space.tight))
@@ -124,13 +143,13 @@ private fun TopRow(quiet: Boolean) {
 @Composable
 private fun HeroHeadline(m: CalEvent, eyebrow: String, live: Boolean, modifier: Modifier = Modifier) {
     val soft = P.text.copy(alpha = 0.8f)
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s1)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
+        Row(Modifier.optical(T.tiny), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
             if (live) Box(Modifier.size(8.dp).clip(CircleShape).background(Brand.green))
             Text(eyebrow.uppercase(), style = T.tiny, color = soft)
         }
-        Text(m.title, style = T.display, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
+        Text(m.title, style = T.display, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.optical(T.display))
+        Row(Modifier.optical(T.sub), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
             Icon(if (m.place.isEmpty()) Icons.Default.Videocam else Icons.Default.Place, null, Modifier.size(16.dp), tint = soft)
             Text(if (m.place.isEmpty()) (if (m.service.isEmpty()) m.whenLabel else "${m.whenLabel} · ${m.service}") else "${m.whenLabel} · ${m.shortPlace}",
                 style = T.sub, color = soft, modifier = Modifier.weight(1f, fill = false))
@@ -139,15 +158,6 @@ private fun HeroHeadline(m: CalEvent, eyebrow: String, live: Boolean, modifier: 
     }
 }
 
-/** What kind of meeting it is, as a symbol for the hero. */
-fun kindSymbol(e: CalEvent) = when {
-    e.isCompetition -> Icons.Default.EmojiEvents
-    e.isHangar -> Icons.Default.Handyman
-    e.track == "board" -> Icons.Default.Groups
-    e.track == "build" -> Icons.Default.Construction
-    e.track == "ops" -> Icons.Default.Work
-    else -> Icons.Default.CalendarMonth
-}
 
 /** The small sparkle button that opens the helper. */
 @Composable
@@ -167,7 +177,7 @@ fun HelperButton() {
 
 @Composable
 private fun DemoBanner() {
-    Row(Modifier.fillMaxWidth().glass(16.dp, Brand.amber).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth().glass(Radius.card, Brand.amber).padding(Space.s2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         IconTile(Icons.Default.TheaterComedy, Brand.amber, 34.dp)
         Column(Modifier.weight(1f)) {
             Text("This is a demo", style = T.subStrong)
@@ -205,7 +215,7 @@ private fun HeroLive(m: CalEvent) {
     val checkInMain = st == null && canCheckIn
     Column(verticalArrangement = Arrangement.spacedBy(Space.s3)) {
         HeroHeadline(m, if (m.start > tick) "Starting soon" else "Happening now", true)
-        Column(verticalArrangement = Arrangement.spacedBy(Space.s1)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) {
             if (st != null) HeroNote("Checked in · ${st.label}", Icons.Default.Verified)
             else if (canCheckIn) HeroAction("Scan to check in", Icons.Default.QrCodeScanner, main = true) { nav.push(Screen.CheckIn) }
             else if (opensAt != null) HeroNote("Check-in opens at $opensAt", Icons.Default.Schedule)
@@ -217,7 +227,7 @@ private fun HeroLive(m: CalEvent) {
 
 @Composable
 private fun HeroNote(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    Row(Modifier.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
+    Row(Modifier.optical(T.subStrong), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
         Icon(icon, null, Modifier.size(16.dp), tint = P.text.copy(alpha = 0.85f))
         Text(text, style = T.subStrong, color = P.text.copy(alpha = 0.85f))
     }
@@ -248,22 +258,15 @@ private fun NextUp(e: CalEvent) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(Modifier.width(LEAD).height(72.dp).glass(Radius.inner, c, Glass.Sunken),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(Day.fmt(e.day, "EEE").uppercase(), style = T.tiny, color = c)
-            Text(Day.fmt(e.day, "d"), style = T.figure)
-            Text(Day.fmt(e.day, "MMM"), style = T.caption, color = P.secondary)
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s1, Alignment.CenterVertically)) {
+            Text(Day.fmt(e.day, "EEE").uppercase(), style = T.tiny, color = c, modifier = Modifier.optical(T.tiny))
+            Text(Day.fmt(e.day, "d"), style = T.figure, modifier = Modifier.optical(T.figure))
+            Text(Day.fmt(e.day, "MMM"), style = T.caption, color = P.secondary, modifier = Modifier.optical(T.caption))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Next up · ${relative(e)}".uppercase(), style = T.tiny, color = c)
             Text(e.title, style = T.headline, maxLines = 2)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (e.place.isEmpty()) Icons.Default.Videocam else Icons.Default.Place, null, Modifier.size(15.dp), tint = P.secondary)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    if (e.place.isEmpty()) (if (e.service.isEmpty()) e.whenLabel else "${e.whenLabel} · ${e.service}") else "${e.whenLabel} · ${e.shortPlace}",
-                    style = T.sub, color = P.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
+            WhenWhere(e)
         }
         if (M.amGoing(e.id)) Icon(Icons.Default.CheckCircle, "Going", tint = Brand.green, modifier = Modifier.size(26.dp))
     }
@@ -316,12 +319,12 @@ private fun ComingUp() {
     val here = M.meetingNow?.id
     val list = M.upcoming.filter { !it.allDay && it.id != next && it.id != here }.take(8)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.Bottom) {
             SectionTitle("Coming up", Modifier.weight(1f))
-            TextButton(onClick = { nav.select(Tab.Meetings) }) { Text("See all") }
+            SeeAll { nav.select(Tab.Meetings) }
         }
         when {
-            "calendar" !in M.loaded -> SkeletonRows(1, 116.dp)
+            "calendar" !in M.loaded -> SkeletonRows(1, 128.dp)
             list.isEmpty() -> Text("Nothing else on the calendar.", color = P.secondary)
             else -> LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(list, key = { it.id }) { e -> MiniMeeting(e) { nav.push(Screen.Meeting(e.id)) } }
@@ -334,7 +337,7 @@ private fun ComingUp() {
 private fun MiniMeeting(e: CalEvent, onClick: () -> Unit) {
     val c = kindColor(e)
     val cancelled = M.isCancelled(e)
-    Column(Modifier.width(160.dp).height(120.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).glass(16.dp, c).padding(12.dp),
+    Column(Modifier.width(168.dp).height(128.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).glass(16.dp, c).padding(Space.s2),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(Day.fmt(e.day, "EEE d"), style = T.captionStrong, color = c, modifier = Modifier.weight(1f))
@@ -365,8 +368,8 @@ private fun MyWork() {
             else -> mine.forEach { t -> TaskRow(t, showBoard = true) { nav.push(Screen.Task(t.id)) } }
         }
         if (items.isNotEmpty()) {
-            SectionTitle("My action items")
-            Column(Modifier.fillMaxWidth().glass(16.dp, Brand.teal).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionTitle("My action items", Modifier.padding(top = Space.s2)) // 8 between the rows above and 16 here: 24, like between sections
+            Column(Modifier.fillMaxWidth().glass(Radius.card, Brand.teal).padding(16.dp), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
                 items.forEach { a -> ActionItemRow(a) { nav.push(Screen.ActionItem(a.id, a.confidential)) } }
             }
         }

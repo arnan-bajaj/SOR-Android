@@ -258,7 +258,7 @@ private fun StudentsGridPage() {
                         val st = marks[sh.id]
                         Box(Modifier.width(46.dp).height(42.dp).clickable { cell = sh to w }, contentAlignment = Alignment.Center) {
                             Box(Modifier.size(28.dp).clip(CircleShape).background((st?.tint ?: P.secondary).copy(alpha = if (st != null) 0.25f else 0.1f)), contentAlignment = Alignment.Center) {
-                                if (st != null) Text(st.short, color = st.tint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                if (st != null) Text(st.short, color = st.tint, style = T.tiny)
                             }
                         }
                     }

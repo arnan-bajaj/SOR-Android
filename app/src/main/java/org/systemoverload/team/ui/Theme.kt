@@ -36,6 +36,8 @@ import kotlin.math.max
 object Brand {
     val red = Color(0xFFDC2128)
     val blue = Color(0xFF2E8FFF)
+    /** The light at the top of every page: one deep, quiet blue. Orange and green up there fought the slate (2027-01-01) */
+    val dusk = Color(0xFF2961BD)
     val violet = Color(0xFF8C5CF5)
     val teal = Color(0xFF29C7BF)
     val amber = Color(0xFFFF9E29)
@@ -100,6 +102,7 @@ fun SorTheme(appearance: String, look: String = "glass", content: @Composable ()
     )
     val base = Typography()
     val type = base.copy(
+        bodyLarge = T.body, // what text gets when it isn't given a style
         headlineLarge = base.headlineLarge.copy(fontWeight = FontWeight.Bold),
         headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Bold),
         titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
@@ -135,7 +138,6 @@ object T {
     val figure = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp, letterSpacing = (-0.4).sp)
     /** A section of the page */
     val title = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp, letterSpacing = (-0.3).sp)
-    val title3 = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp)
     /** The name of a card or row */
     val headline = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 24.sp)
     val body = TextStyle(fontSize = 16.sp, lineHeight = 24.sp)
@@ -152,11 +154,10 @@ object T {
 }
 
 /**
- * The light every page sits in: one key light falling from the top in the page's colour (on Home, the colour of the
- * meeting that's on or next), and two weak bounces lower down. Plain gradients, never animated or blurred.
+ * The light every page sits in: one quiet key light falling from the top (the same blue on all five tabs), and two weak bounces lower down. Plain gradients, never animated or blurred.
  */
 @Composable
-fun AppBackground(tint: Color = Brand.blue, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun AppBackground(tint: Color = Brand.dusk, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val p = P
     // One Box for both looks, so switching looks keeps every page where it was (scroll, open sheets)
     Box(
@@ -169,7 +170,7 @@ fun AppBackground(tint: Color = Brand.blue, modifier: Modifier = Modifier, conte
                 drawRect(Brush.radialGradient(listOf(sheen, sheen.copy(alpha = 0f)), Offset(w / 2, -hh * 0.1f), w * 1.1f))
                 keyLight(tint, if (p.dark) 0.12f else 0.08f, w)
             } else {
-                keyLight(tint, if (p.dark) 0.36f else 0.24f, w * 1.3f)
+                keyLight(tint, if (p.dark) 0.28f else 0.18f, w * 1.3f)
                 drawRect(Brush.radialGradient(listOf(Brand.red.copy(alpha = if (p.dark) 0.15f else 0.09f), Color.Transparent), Offset(w * 1.05f, h * 0.55f), w * 0.8f))
                 drawRect(Brush.radialGradient(listOf(Brand.violet.copy(alpha = if (p.dark) 0.2f else 0.12f), Color.Transparent), Offset(w * 0.1f, h), max(w, h) * 0.5f))
             }
@@ -207,6 +208,13 @@ fun Modifier.glass(radius: Dp = Radius.card, tint: Color? = null, level: Glass =
         .background(if (up) p.sheet else p.row, shape)
         .then(if (tint != null) Modifier.background(tint.copy(alpha = if (p.dark) 0.12f else 0.08f), shape) else Modifier)
         .border(1.dp, edge, shape)
+}
+
+/** Only glass's lit edge, for a piece that draws its own frost. */
+@Composable
+fun Modifier.glassEdge(radius: Dp): Modifier {
+    val p = P
+    return border(1.dp, if (p.metal) chromeEdge(p.dark) else if (p.dark) Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.06f))) else Brush.verticalGradient(listOf(Color.White, p.hairline)), RoundedCornerShape(radius))
 }
 
 /** --chrome-soft: the thin metal edge on cards (the website's BayWay look). */

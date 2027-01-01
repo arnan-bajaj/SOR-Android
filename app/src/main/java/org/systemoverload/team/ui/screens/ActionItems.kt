@@ -43,7 +43,7 @@ fun ActionItemsScreen(boardRoom: Boolean = false, startTrack: Track = Track.boar
     var track by rememberSaveable { mutableStateOf(startTrack) }
     var part by rememberSaveable { mutableStateOf("todos") }
     var showDone by rememberSaveable { mutableStateOf(false) }
-    Page(if (boardRoom) "Board Room" else "Action Items", tint = Brand.teal, actions = {
+    Page(if (boardRoom) "Board Room" else "Action Items", actions = {
         if (boardRoom || track != Track.ops) IconButton(onClick = { showDone = !showDone }) { Icon(if (showDone) Icons.Default.Visibility else Icons.Default.VisibilityOff, if (showDone) "Hide done" else "Show done") }
         if (if (boardRoom) M.isBoardMember else M.canEdit && track != Track.ops) IconButton(onClick = { nav.push(Screen.NewActionItem(if (boardRoom) Track.board else track, boardRoom)) }) { Icon(Icons.Default.Add, "New action item") }
     }) {
@@ -113,7 +113,7 @@ fun NewActionItemScreen(startTrack: Track, confidential: Boolean) {
     var due by rememberSaveable { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
-    Page(if (confidential) "Confidential action item" else "New action item", tint = Brand.teal, actions = {
+    Page(if (confidential) "Confidential action item" else "New action item", actions = {
         if (saving) CircularProgressIndicator(Modifier.size(22.dp).padding(end = 8.dp), strokeWidth = 2.dp)
         else TextButton(onClick = {
             saving = true
@@ -125,7 +125,7 @@ fun NewActionItemScreen(startTrack: Track, confidential: Boolean) {
     }) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding()) {
             FormSection {
-                PlainField(text, { text = it }, "What needs doing?", style = T.title3)
+                PlainField(text, { text = it }, "What needs doing?", style = T.title)
             }
             FormSection {
                 if (!confidential) { ChoiceRow("Meeting", track, Track.entries.filter { it != Track.ops }.map { it to it.label }) { track = it }; RowDivider() }
@@ -148,14 +148,14 @@ fun ActionItemDetailScreen(itemId: String, confidential: Boolean) {
     val a = (if (confidential) M.privateActionItems else M.actionItems).firstOrNull { it.id == itemId }
     var picking by remember { mutableStateOf(false) }
     var promoting by remember { mutableStateOf(false) }
-    if (a == null) { Page("Action item", Brand.teal) { EmptyNote("This action item is gone.", Modifier.padding(top = 60.dp)) }; return }
+    if (a == null) { Page("Action item") { EmptyNote("This action item is gone.", Modifier.padding(top = 64.dp)) }; return }
     val edit = M.canChange(a)
     var text by remember(a.id) { mutableStateOf(a.text) }
     DisposableEffect(a.id) { onDispose { val v = text.trim(); if (v.isNotEmpty() && v != a.text && edit) M.patch(a, mapOf("text" to v)) } }
-    Page(if (confidential) "Confidential item" else "Action item", Brand.teal) {
+    Page(if (confidential) "Confidential item" else "Action item") {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(bottom = 24.dp)) {
             FormSection {
-                PlainField(text, { text = it }, "What needs doing?", style = T.title3, enabled = edit)
+                PlainField(text, { text = it }, "What needs doing?", style = T.title, enabled = edit)
                 RowDivider()
                 ToggleRow("Done", a.done, enabled = edit, icon = Icons.Default.CheckCircle) { M.setDone(a, it) }
             }

@@ -128,7 +128,7 @@ private fun EmailSignInDialog(onDismiss: () -> Unit) {
     }
     Dialog(onDismissRequest = onDismiss) {
         Column(Modifier.clip(RoundedCornerShape(24.dp)).background(P.sheet).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Other sign-in", style = T.title3)
+            Text("Other sign-in", style = T.title)
             OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next))
             OutlinedTextField(password, { password = it }, label = { Text("Password") }, singleLine = true, modifier = Modifier.fillMaxWidth(),

@@ -65,13 +65,12 @@ fun MeetingsScreen() {
     LaunchedEffect(M.requestedMeetingsPage) { M.requestedMeetingsPage?.let { page = it; M.requestedMeetingsPage = null } }
     // The meeting that's on, else the next one; the page is lit in its colour, like Home
     val m = M.meetingNow ?: M.openShifts.firstOrNull()?.event ?: nextMeeting()
-    val color = m?.let { kindColor(it) } ?: Brand.blue
     val n = m?.let { Day.until(it.dayKey) } ?: 0
     val line = if (m == null) "Nothing else on the calendar" else if (m.start <= System.currentTimeMillis()) "On now: ${m.title}"
         else "Next: ${m.title}, ${if (n <= 0) "today" else if (n == 1) "tomorrow" else "in $n days"}"
-    AppBackground(color) {
+    AppBackground {
         Column(Modifier.fillMaxSize()) {
-            HeroSurface(color, m?.let { kindSymbol(it) } ?: Icons.Default.CalendarMonth, bottom = Space.s2, gap = Space.s2) {
+            HeroSurface(bottom = Space.s3) {
                 Row { HeroTitle("Meetings", Modifier.weight(1f), M.currentSeason.name, line); HelperButton() }
                 Segmented(listOf("calendar" to "Calendar", "signups" to "Signups", "attendance" to "Attendance", "agendas" to "Agendas"), page) { page = it }
             }
@@ -101,10 +100,10 @@ private fun CalendarPage() {
     var selected by rememberSaveable { mutableStateOf(Day.iso()) }
     val ym = YearMonth.parse(month)
     Refreshable {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MonthGrid(ym, selected, { selected = it }) { month = ym.plusMonths(it.toLong()).toString() }
             val list = M.events.filter { it.dayKey == selected || (it.allDay && covers(it, selected)) }
-            Text(dayHeading(selected), style = T.headline, modifier = Modifier.padding(top = 4.dp))
+            SectionTitle(dayHeading(selected), Modifier.padding(top = Space.s2)) // 24 under the month, as between sections
             when {
                 "calendar" !in M.loaded -> SkeletonRows(2)
                 list.isEmpty() -> Text("Nothing on the calendar.", color = P.secondary)
@@ -133,15 +132,18 @@ private fun MonthGrid(ym: YearMonth, selected: String, select: (String) -> Unit,
     val byDay = M.events.groupBy { it.dayKey }
     val today = Day.iso()
     CardBox(level = Glass.Raised) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(Day.fmt(first, "MMMM yyyy"), style = T.title, modifier = Modifier.weight(1f))
+        Box(Modifier.fillMaxWidth().padding(bottom = Space.half)) {
+            Text(Day.fmt(first, "MMMM yyyy"), style = T.title, modifier = Modifier.optical(T.title))
+            // Full-size buttons that don't push the title down
+            Row(Modifier.matchParentSize().wrapContentSize(Alignment.CenterEnd, unbounded = true).offset(x = Space.tight)) {
             IconButton(onClick = { shift(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous month") }
             IconButton(onClick = { shift(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next month") }
+            }
         }
         val labels = (0 until 7).map { DayOfWeek.of(((firstDow.value - 1 + it) % 7) + 1).getDisplayName(TextStyle.NARROW, Locale.getDefault()) }
         Row { labels.forEach { Text(it, style = T.captionStrong, color = P.secondary, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) } }
         val cells = List(lead) { null } + (1..ym.lengthOfMonth()).map { it }
-        cells.chunked(7).forEach { week ->
+        Column(verticalArrangement = Arrangement.spacedBy(Space.half)) { cells.chunked(7).forEach { week ->
             Row {
                 (0 until 7).forEach { i ->
                     val d = week.getOrNull(i)
@@ -153,7 +155,7 @@ private fun MonthGrid(ym: YearMonth, selected: String, select: (String) -> Unit,
                                 Modifier.fillMaxSize().padding(2.dp).clip(RoundedCornerShape(8.dp)).background(if (isSel) P.accent else Color.Transparent).clickable { select(iso) },
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                             ) {
-                                Text("$d", fontSize = 15.sp, fontWeight = if (isSel || isToday) FontWeight.Bold else FontWeight.Normal,
+                                Text("$d", style = T.body, fontWeight = if (isSel || isToday) FontWeight.Bold else FontWeight.Normal,
                                     color = if (isSel) Color.White else if (isToday) P.accent else P.text)
                                 Row(Modifier.height(5.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                     (byDay[iso] ?: emptyList()).take(3).forEach { e -> Box(Modifier.size(4.dp).clip(CircleShape).background(if (isSel) Color.White else kindColor(e))) }
@@ -163,7 +165,7 @@ private fun MonthGrid(ym: YearMonth, selected: String, select: (String) -> Unit,
                     }
                 }
             }
-        }
+        } }
     }
 }
 
@@ -171,21 +173,32 @@ private fun MonthGrid(ym: YearMonth, selected: String, select: (String) -> Unit,
 fun MeetingRow(e: CalEvent, onClick: () -> Unit) {
     val cancelled = M.isCancelled(e)
     val c = kindColor(e)
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).glass(16.dp).padding(12.dp),
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).glass(16.dp).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.size(44.dp, 48.dp).clip(RoundedCornerShape(8.dp)).background(c.copy(alpha = 0.14f)),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(Day.fmt(e.day, "MMM").uppercase(), style = T.tiny, color = c)
-            Text(Day.fmt(e.day, "d"), style = T.title3.copy(fontWeight = FontWeight.Bold))
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.s1, Alignment.CenterVertically)) {
+            Text(Day.fmt(e.day, "MMM").uppercase(), style = T.tiny, color = c, modifier = Modifier.optical(T.tiny))
+            Text(Day.fmt(e.day, "d"), style = T.title, modifier = Modifier.optical(T.title))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(e.title, style = T.bodyMedium, maxLines = 2, textDecoration = if (cancelled) TextDecoration.LineThrough else null)
-            val where = if (e.place.isNotEmpty()) " · ${e.shortPlace}" else if (e.service.isNotEmpty()) " · ${e.service}" else ""
-            Text(e.whenLabel + where, style = T.sub, color = P.secondary, maxLines = 1)
+            // The pill sits by the title, so the time and place keep the whole width
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(e.title, style = T.bodyMedium, maxLines = 2, textDecoration = if (cancelled) TextDecoration.LineThrough else null, modifier = Modifier.weight(1f))
+                if (cancelled) Pill("Cancelled", tint = Brand.red)
+                else if (M.amGoing(e.id)) Pill("Going", Icons.Default.Check, Brand.green)
+            }
+            WhenWhere(e)
         }
-        if (cancelled) Pill("Cancelled", tint = Brand.red)
-        else if (M.amGoing(e.id)) Pill("Going", Icons.Default.Check, Brand.green)
     }
+}
+
+/** The time and the place on one line, or on a line each when they don't both fit, so neither is cut short. */
+@Composable
+fun WhenWhere(e: CalEvent) {
+    val place = e.place.ifEmpty { null }?.let { e.shortPlace } ?: e.service
+    var split by remember(e.whenLabel, place) { mutableStateOf(false) }
+    Text(listOf(e.whenLabel, place).filter { it.isNotEmpty() }.joinToString(if (split) "\n" else " · "), style = T.sub, color = P.secondary,
+        maxLines = if (split) 3 else 1, onTextLayout = { if (!split && it.hasVisualOverflow) split = true })
 }
 
 // Signups
@@ -199,7 +212,7 @@ private fun SignupsPage() {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 Caption(if (M.signsUpInApp) "Parents and mentors sign up on the volunteer sheet. Tap a meeting to open it, and see if it has enough adults."
-                else "Students sign up in Slack: react to the week's post in #meeting-signups. It shows up here right away.")
+                else "Students sign up in Slack: react to the week's post in #meeting-signups. It shows up here right away.", modifier = Modifier.padding(bottom = Space.s1).optical(T.foot))
             }
             if ("calendar" !in M.loaded || "signups" !in M.loaded) item { SkeletonRows(5) }
             items(shifts, key = { it.id }) { sh -> SignupRow(sh) { sh.event?.let { nav.push(Screen.Meeting(it.id)) } } }
@@ -214,7 +227,7 @@ private fun SignupsPage() {
 private fun SignupRow(shift: Shift, onClick: () -> Unit) {
     val list = M.signupsFor(shift.id)
     val cover = M.coverage(shift, list)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).glass(16.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).glass(16.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(shift.title, style = T.bodyMedium, textDecoration = if (shift.cancelled) TextDecoration.LineThrough else null)
@@ -239,26 +252,26 @@ private fun AttendancePage() {
     val nav = LocalNav.current
     val s = M.myScore
     val marks = M.mySeasonMarks
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(Space.s1)) {
         item {
-            CardBox(level = Glass.Raised) {
-                Text("YOUR SCORE · ${M.currentSeason.name.uppercase()}", style = T.tiny, color = P.secondary)
-                Text(fmtScore(s.score), style = T.display)
+            CardBox(level = Glass.Raised, spacing = Space.s2) {
+                Text("YOUR SCORE · ${M.currentSeason.name.uppercase()}", style = T.tiny, color = P.secondary, modifier = Modifier.optical(T.tiny))
+                Text(fmtScore(s.score), style = T.figure, modifier = Modifier.optical(T.figure))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Pill("${s.present} present", tint = Brand.green)
                     if (s.partial > 0) Pill("${s.partial} partial", tint = Brand.yellow)
                     if (s.excused > 0) Pill("${s.excused} excused", tint = Brand.blue)
                     if (s.unexcused > 0) Pill("${s.unexcused} unexcused", tint = Brand.red)
                 }
-                Caption("Present counts 1, Partial ½, online shifts a third, like the team's sheet.")
-                Button(onClick = { nav.push(Screen.CheckIn) }, Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(12.dp)) {
+                Caption("Present counts 1, Partial ½, online shifts a third, like the team's sheet.", modifier = Modifier.optical(T.foot))
+                Button(onClick = { nav.push(Screen.CheckIn) }, Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp)) {
                     Icon(Icons.Default.QrCodeScanner, null); Spacer(Modifier.width(8.dp)); Text("Check in")
                 }
             }
         }
         if (M.isLead) item {
-            CardBox {
-                Text("For leads", style = T.headline)
+            CardBox(Modifier.padding(top = Space.s2), spacing = Space.s2) { // 24 from the card above
+                Text("For leads", style = T.headline, modifier = Modifier.optical(T.headline))
                 Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Attendance) }, verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.AutoMirrored.Filled.ListAlt, null, tint = P.accent); Spacer(Modifier.width(8.dp))
                     Text("Take attendance, students grid and roster", color = P.accent)
@@ -268,14 +281,14 @@ private fun AttendancePage() {
                 }
             }
         }
-        item { SectionTitle("Your meetings") }
+        item { SectionTitle("Your meetings", Modifier.padding(top = Space.s2)) }
         when {
             "attendance" !in M.loaded -> item { SkeletonRows(3) }
-            marks.isEmpty() -> item { Text("No marks yet this season.", color = P.secondary) }
+            marks.isEmpty() -> item { Text("No marks yet this season.", color = P.secondary, modifier = Modifier.padding(start = Space.s2)) }
         }
         items(marks, key = { it.id }) { m ->
             val st = MarkStatus.of(m.status)
-            Row(Modifier.fillMaxWidth().glass(16.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().glass(16.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(m.title.ifEmpty { "Meeting" }, style = T.bodyMedium)
                     Text(Day.fmt(m.date, "EEE, MMM d"), style = T.sub, color = P.secondary)
@@ -313,7 +326,7 @@ private fun HangarAgendas() {
         if ("agendas" !in M.loaded && !M.demo) item { SkeletonRows(4) }
         else if (list.isEmpty()) item { EmptyNote("No agendas yet this season.") }
         items(list, key = { it.id }) { a ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { nav.push(Screen.Agenda(a.id)) }.glass(16.dp).padding(12.dp),
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { nav.push(Screen.Agenda(a.id)) }.glass(16.dp).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(a.title, style = T.bodyMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -379,10 +392,10 @@ fun MeetingDetailScreen(eventId: String) {
     val nav = LocalNav.current
     val context = LocalContext.current
     val event = M.events.firstOrNull { it.id == eventId }
-    if (event == null) { Page("Meeting") { EmptyNote("This meeting isn't on the calendar any more.", Modifier.padding(top = 60.dp)) }; return }
+    if (event == null) { Page("Meeting") { EmptyNote("This meeting isn't on the calendar any more.", Modifier.padding(top = 64.dp)) }; return }
     val sh = M.shift(event.id)
     val list = M.signupsFor(event.id)
-    Page("Meeting", tint = kindColor(event)) {
+    Page("Meeting") {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             FormSection {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

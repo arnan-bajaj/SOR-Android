@@ -59,7 +59,7 @@ fun HelperScreen() {
 
     fun send() { val t = text; text = ""; h.send(t) }
 
-    Page("Helper", tint = Brand.violet, actions = {
+    Page("Helper", actions = {
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "More") }
             DropdownMenu(menu, { menu = false }) {
@@ -139,7 +139,7 @@ private fun Intro(h: Helper, suggestions: List<String>, pick: (String) -> Unit) 
 private fun ItemRow(item: Helper.Item, h: Helper) {
     when (item) {
         is Helper.Item.You -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Text(item.text, color = Color.White, modifier = Modifier.padding(start = 50.dp).clip(RoundedCornerShape(16.dp)).background(Brand.wash(Brand.blue)).padding(horizontal = 16.dp, vertical = 8.dp))
+            Text(item.text, color = Color.White, modifier = Modifier.padding(start = 48.dp).clip(RoundedCornerShape(16.dp)).background(Brand.wash(Brand.blue)).padding(horizontal = 16.dp, vertical = 8.dp))
         }
         is Helper.Item.It -> Row(Modifier.fillMaxWidth()) {
             SelectionContainer(Modifier.padding(end = 40.dp)) { Text(markdown(item.text), modifier = Modifier.glass(16.dp).padding(horizontal = 16.dp, vertical = 8.dp)) }

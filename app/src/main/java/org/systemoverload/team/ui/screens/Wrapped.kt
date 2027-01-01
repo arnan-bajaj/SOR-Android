@@ -238,7 +238,7 @@ private val cardShape = RoundedCornerShape(30.dp)
 /** A placeholder shaped like a card while the season is read. */
 @Composable
 private fun LoadingCard() {
-    Column(Modifier.fillMaxSize().clip(cardShape).background(Color(0xFF141414)).padding(28.dp).semantics { contentDescription = "Loading your season" },
+    Column(Modifier.fillMaxSize().clip(cardShape).background(Color(0xFF141414)).padding(24.dp).semantics { contentDescription = "Loading your season" },
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Box(Modifier.size(140.dp, 16.dp).clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.12f)))
         Box(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.12f)))
@@ -258,12 +258,12 @@ private fun WrappedCard(page: WrappedPage) {
             .border(1.dp, Color.White.copy(alpha = 0.1f), cardShape),
     ) {
         // The big faded word, kept inside the card and clear of its edges
-        if (page is WrappedPage.Stat && page.ghost.isNotEmpty()) BoxWithConstraints(Modifier.align(Alignment.BottomEnd).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 20.dp)) {
+        if (page is WrappedPage.Stat && page.ghost.isNotEmpty()) BoxWithConstraints(Modifier.align(Alignment.BottomEnd).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
             val size = min(110f, maxWidth.value / (page.ghost.length * 0.72f))
             Text(page.ghost, color = Color.White.copy(alpha = 0.05f), fontSize = size.sp, lineHeight = size.sp,
                 fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.BottomEnd))
         }
-        FitToHeight(Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = 28.dp, bottom = 40.dp)) {
+        FitToHeight(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 40.dp)) {
           Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             when (page) {
                 is WrappedPage.Stat -> StatCard(page, tone)
@@ -272,7 +272,7 @@ private fun WrappedCard(page: WrappedPage) {
                 is WrappedPage.Failed -> {
                     Text(page.name, style = T.headline, color = Color.White.copy(alpha = 0.75f))
                     Text("Couldn't load it", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 44.sp)
-                    Text("Check your connection and try again.", style = T.title3, color = Color.White.copy(alpha = 0.85f))
+                    Text("Check your connection and try again.", style = T.headline, color = Color.White.copy(alpha = 0.85f))
                 }
             }
           }
@@ -297,8 +297,8 @@ private fun StatCard(s: WrappedPage.Stat, tone: Color) {
     Text(s.kicker, style = T.headline, color = if (tone == Brand.violet) Color.White.copy(alpha = 0.75f) else tone)
     if (s.count != null) CountUp(s.count, s.big)
     else Text(s.big, color = Color.White, fontSize = if (s.small) 40.sp else 64.sp, fontWeight = FontWeight.ExtraBold, lineHeight = if (s.small) 44.sp else 66.sp)
-    if (s.say.isNotEmpty()) Text(s.say, style = T.title3, color = Color.White.copy(alpha = 0.85f))
-    if (s.facts.isNotEmpty()) Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    if (s.say.isNotEmpty()) Text(s.say, style = T.headline, color = Color.White.copy(alpha = 0.85f))
+    if (s.facts.isNotEmpty()) Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         s.facts.forEach { f ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (f.dot != null) Box(Modifier.size(9.dp).clip(CircleShape).background(f.dot))
@@ -375,25 +375,25 @@ private fun SummaryCard(d: WrappedStats, empty: Boolean, soFar: Boolean) {
     Text(if (empty) d.season.name else d.season.name + (if (soFar) ", so far" else ""), style = T.headline, color = Color.White.copy(alpha = 0.75f))
     Text(if (empty) "Not much here yet" else d.firstName, color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 56.sp, maxLines = 2)
     if (empty) {
-        Text("Once you've been to a meeting or finished a task this season, it shows up here.", style = T.title3, color = Color.White.copy(alpha = 0.85f))
+        Text("Once you've been to a meeting or finished a task this season, it shows up here.", style = T.headline, color = Color.White.copy(alpha = 0.85f))
     } else {
         badges.firstOrNull()?.let { top ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Medal(top.badge.icon, top.level, 30.dp, dark = true)
-                Text(top.badge.name, style = T.title3.copy(fontWeight = FontWeight.Bold), color = Medals.metal(top.level, true))
+                Text(top.badge.name, style = T.headline.copy(fontWeight = FontWeight.Bold), color = Medals.metal(top.level, true))
             }
         }
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { (big, label) ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.07f)).padding(14.dp)) {
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.07f)).padding(16.dp)) {
                         Text(big, color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                         Text(label, style = T.sub.copy(fontWeight = FontWeight.Medium), color = Color.White.copy(alpha = 0.7f))
                     }
                 }
             }
         }
-        Text(if (soFar) "And the season isn't over yet." else "That's a season to be proud of.", style = T.title3, color = Color.White.copy(alpha = 0.85f))
+        Text(if (soFar) "And the season isn't over yet." else "That's a season to be proud of.", style = T.headline, color = Color.White.copy(alpha = 0.85f))
         Text("SYSTEM OVERLOAD · FRC 6059", style = T.foot.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp), color = Color.White.copy(alpha = 0.5f))
     }
     if (!d.hasMarks) Text("Attendance couldn't be read, so shifts aren't counted here.", style = T.foot, color = Color.White.copy(alpha = 0.6f))
@@ -472,13 +472,13 @@ fun BadgesScreen() {
         val all = M.badgeProgress()
         progress = all.filter { it.level > 0 }.sortedByDescending { it.level } + all.filter { it.level == 0 }
     }
-    Page("Badges", tint = Brand.violet) {
+    Page("Badges") {
         val list = progress
         LazyVerticalGrid(GridCells.Adaptive(160.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (list == null) {
                 items(8) {
-                    Column(Modifier.fillMaxWidth().heightIn(min = 170.dp).glass(20.dp).padding(14.dp).semantics { contentDescription = "Loading your badges" },
+                    Column(Modifier.fillMaxWidth().heightIn(min = 170.dp).glass(20.dp).padding(16.dp).semantics { contentDescription = "Loading your badges" },
                         verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(Modifier.size(52.dp).clip(CircleShape).background(P.secondary.copy(alpha = 0.15f)))
                         Box(Modifier.size(100.dp, 14.dp).clip(RoundedCornerShape(5.dp)).background(P.secondary.copy(alpha = 0.15f)))
@@ -506,14 +506,14 @@ private fun BadgeCell(g: BadgeProgress, onClick: () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Column(
         Modifier.fillMaxWidth().heightIn(min = 170.dp).clip(shape).clickable(onClick = onClick)
-            .glass(20.dp, if (g.level > 0) Medals.metal(g.level, dark) else null).padding(14.dp).alpha(if (g.level == 0) 0.72f else 1f)
+            .glass(20.dp, if (g.level > 0) Medals.metal(g.level, dark) else null).padding(16.dp).alpha(if (g.level == 0) 0.72f else 1f)
             .semantics { contentDescription = if (g.level > 0) "${g.badge.name}, ${Badge.levelNames[g.level]}" else "${g.badge.name}, not earned yet" },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box {
             Medal(g.badge.icon, g.level, 52.dp)
             if (g.by.size > 1) Text("×${g.by.size}", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-4).dp).clip(CircleShape).background(Brand.violet).padding(horizontal = 5.dp, vertical = 1.dp))
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-4).dp).clip(CircleShape).background(Brand.violet).padding(horizontal = 4.dp, vertical = 1.dp))
             else if (g.level == 0) Icon(Icons.Default.Lock, null, tint = P.secondary,
                 modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-2).dp).size(18.dp).clip(CircleShape).background(P.sheet).padding(4.dp))
         }
@@ -532,7 +532,7 @@ private fun BadgeCell(g: BadgeProgress, onClick: () -> Unit) {
                 g.by.forEach { e ->
                     val c = Medals.metal(e.level, dark)
                     Text(e.stats.season.name, color = c, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(CircleShape).background(c.copy(alpha = 0.14f)).padding(horizontal = 6.dp, vertical = 2.dp))
+                        modifier = Modifier.clip(CircleShape).background(c.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 2.dp))
                 }
             }
         } else Text(g.badge.need(g.badge.levels[0]), style = T.caption, color = P.secondary)

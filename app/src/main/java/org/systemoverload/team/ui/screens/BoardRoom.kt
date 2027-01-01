@@ -44,7 +44,7 @@ fun BoardRoomScreen() {
     var part by rememberSaveable { mutableStateOf("channel") }
     var showDone by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { M.wantBoardRoom() }
-    Page("Board Room", tint = Brand.red, actions = {
+    Page("Board Room", actions = {
         if (part == "items") {
             IconButton(onClick = { showDone = !showDone }) { Icon(if (showDone) Icons.Default.Visibility else Icons.Default.VisibilityOff, "Show done") }
             if (M.isBoardMember) IconButton(onClick = { nav.push(Screen.NewActionItem(Track.board, true)) }) { Icon(Icons.Default.Add, "New confidential item") }
@@ -176,7 +176,7 @@ fun AgendaDocsList(track: Track) {
 fun AgendaDocScreen(id: String, board: Boolean) {
     val context = LocalContext.current
     val doc = (if (board) M.boardAgendaDocs else M.agendaDocs).firstOrNull { it.id == id }
-    Page("Agenda", tint = Brand.violet) {
+    Page("Agenda") {
         if (doc == null) { EmptyNote("This agenda is gone."); return@Page }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             FormSection {

@@ -130,9 +130,10 @@ fun DuePill(iso: String, done: Boolean = false) {
 @Composable
 fun SubteamDot(color: Color, size: Dp = 9.dp) = Box(Modifier.size(size).clip(CircleShape).background(color))
 
+/** Small, grey, and in line with what's inside the card under it, like a grouped list's header. Sits 32 under the card above (24 on the page and 8 here) and 12 over its own (8 and 4). */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) =
-    Text(text, style = T.title, modifier = modifier.semantics { heading() })
+    Text(text, style = T.headline, color = P.secondary, modifier = modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp).optical(T.headline).semantics { heading() })
 
 /** Placeholder rows shaped like the content while it loads (the website's skeletons). */
 @Composable
@@ -160,7 +161,7 @@ fun IconTile(icon: ImageVector, color: Color, size: Dp = 32.dp) {
 
 /** A number that's the point of its card: `figure` type, or moving metal cut to the shape of the digits. */
 @Composable
-fun Figure(value: String) = Text(value, style = T.figure, maxLines = 1, modifier = if (P.metal) Modifier.metalText() else Modifier)
+fun Figure(value: String, modifier: Modifier = Modifier) = Text(value, style = T.figure, maxLines = 1, modifier = if (P.metal) modifier.metalText() else modifier)
 
 /** A number with a label, for the stat rows on Analytics. */
 @Composable
@@ -191,8 +192,8 @@ fun Ring(progress: Float, color: Color = Brand.blue, width: Dp = 6.dp, modifier:
 
 /** A rounded card. */
 @Composable
-fun CardBox(modifier: Modifier = Modifier, tint: Color? = null, padding: Dp = 16.dp, level: Glass = Glass.Base, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().glass(tint = tint, level = level).padding(padding), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+fun CardBox(modifier: Modifier = Modifier, tint: Color? = null, padding: Dp = 16.dp, level: Glass = Glass.Base, spacing: Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().glass(tint = tint, level = level).padding(padding), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
 }
 
 @Composable
@@ -203,7 +204,7 @@ fun Caption(text: String, color: Color = P.secondary, modifier: Modifier = Modif
 /** A page with a top bar: title, back (when pushed), and actions. The page's background shows the colour pools. */
 @Composable
 fun Page(
-    title: String, tint: Color = Brand.blue, back: Boolean = true, large: Boolean = false,
+    title: String, tint: Color = Brand.dusk, back: Boolean = true, large: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit,
 ) {
     val nav = LocalNav.current
@@ -228,13 +229,13 @@ fun Page(
     }
 }
 
-/** iOS-style grouped list: sections of rows on frosted cards. */
+/** iOS-style grouped list: sections of rows on plain frosted cards (no outline: a lit edge is for single cards), 24 apart. */
 @Composable
-fun FormSection(header: String? = null, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        if (header != null) Text(header.uppercase(), style = T.tiny, color = P.secondary, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp))
-        Column(Modifier.fillMaxWidth().glass(16.dp)) { content() }
-        if (footer != null) Text(footer, style = T.foot, color = P.secondary, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+fun FormSection(header: String? = null, footer: String? = null, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 8.dp)) {
+        (title ?: header)?.let { SectionTitle(it, Modifier.padding(bottom = 8.dp)) }
+        Column(Modifier.fillMaxWidth().then(if (P.metal) Modifier.glass() else Modifier.background(P.row, RoundedCornerShape(Radius.card))).clip(RoundedCornerShape(Radius.card))) { content() }
+        if (footer != null) Text(footer, style = T.foot, color = P.secondary, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).optical(T.foot))
     }
 }
 
@@ -245,15 +246,16 @@ fun FormRow(
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 48.dp)
+        modifier.fillMaxWidth().heightIn(min = 56.dp)
             .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), content = content,
     )
 }
 
+/** From the row's words to 16 short of the edge. [icon]: the rows start with an IconTile (32 and the gap after it). */
 @Composable
-fun RowDivider() = HorizontalDivider(Modifier.padding(start = 16.dp), color = P.hairline)
+fun RowDivider(icon: Boolean = false) = HorizontalDivider(Modifier.padding(start = if (icon) 60.dp else 16.dp, end = 16.dp), color = P.hairline) // lines up with the words
 
 /** "Label ........ value ›" */
 @Composable
@@ -281,7 +283,8 @@ fun ToggleRow(label: String, checked: Boolean, hint: String? = null, enabled: Bo
 /** Segmented control (the iPhone app's segmented pickers). */
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
-    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+    // As tall as it looks: Material pads each button out to 48, which shows up as a bigger gap above and below
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) { SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
         options.forEachIndexed { i, (value, label) ->
             SegmentedButton(
                 selected = value == selected, onClick = { onSelect(value) },
@@ -289,7 +292,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, modifier: Modifie
                 label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = T.sub) },
             )
         }
-    }
+    } }
 }
 
 /** A short message that floats above the tab bar and goes away by itself. With the keyboard up it sits just above
