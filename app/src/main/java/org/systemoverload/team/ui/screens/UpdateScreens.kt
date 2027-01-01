@@ -71,23 +71,23 @@ fun RequireUpdateScreen() {
                 if (r.active) {
                     ValueRow("iPhone", r.minIos); RowDivider(); ValueRow("Android", r.minAndroid); RowDivider()
                     ValueRow("Cancel the Request", "", onClick = { scope.launch { M.clearUpdateRequest() } })
-                } else Text("No update is required right now.", style = T.body, color = P.secondary, modifier = Modifier.padding(14.dp))
+                } else Text("No update is required right now.", style = T.body, color = P.secondary, modifier = Modifier.padding(16.dp))
             }
             FormSection("Oldest version allowed", "This copy is ${M.version}. Anyone on an older version sees an Update screen and can't use the app until they update.") {
-                OutlinedTextField(ios, { ios = it }, Modifier.fillMaxWidth().padding(10.dp), label = { Text("iPhone") }, singleLine = true,
+                OutlinedTextField(ios, { ios = it }, Modifier.fillMaxWidth().padding(8.dp), label = { Text("iPhone") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                OutlinedTextField(android, { android = it }, Modifier.fillMaxWidth().padding(10.dp), label = { Text("Android") }, singleLine = true,
+                OutlinedTextField(android, { android = it }, Modifier.fillMaxWidth().padding(8.dp), label = { Text("Android") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
             FormSection("Where the Update button goes") {
-                OutlinedTextField(iosUrl, { iosUrl = it }, Modifier.fillMaxWidth().padding(10.dp), label = { Text("iPhone link (App Store)") }, singleLine = true)
-                OutlinedTextField(androidUrl, { androidUrl = it }, Modifier.fillMaxWidth().padding(10.dp), label = { Text("Android link (APK download)") }, singleLine = true)
+                OutlinedTextField(iosUrl, { iosUrl = it }, Modifier.fillMaxWidth().padding(8.dp), label = { Text("iPhone link (App Store)") }, singleLine = true)
+                OutlinedTextField(androidUrl, { androidUrl = it }, Modifier.fillMaxWidth().padding(8.dp), label = { Text("Android link (APK download)") }, singleLine = true)
             }
             FormSection("Message (optional)") {
                 PlainField(message, { message = it }, "What's new, or why", minLines = 2)
             }
             Button(onClick = { confirm = true }, enabled = valid && !busy, modifier = Modifier.padding(16.dp).fillMaxWidth()) { Text("Require This Update") }
-            Text("Make sure the new version is already available to download first. Only you and Rishik can do this.", style = T.caption, color = P.secondary, modifier = Modifier.padding(horizontal = 20.dp))
+            Text("Make sure the new version is already available to download first. Only you and Rishik can do this.", style = T.caption, color = P.secondary, modifier = Modifier.padding(horizontal = 24.dp))
         }
     }
     if (confirm) AlertDialog(

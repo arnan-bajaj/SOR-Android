@@ -44,7 +44,7 @@ fun AnalyticsScreen() {
     var tab by rememberSaveable { mutableStateOf("students") }
     LaunchedEffect(Unit) { M.wantTeamAttendance() }
     Page("Analytics", tint = Brand.teal) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Segmented(listOf("students" to "Students", "tasks" to "Tasks"), tab) { tab = it }
             if (tab == "students") Students() else TasksStats()
         }
@@ -59,7 +59,7 @@ private fun Students() {
         rows.isEmpty() -> Text("No attendance marked yet this season.", color = P.secondary)
         else -> {
             val avg = rows.map { it.score.score }.average()
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatTile("${rows.size}", "Students", Icons.Default.Groups, Brand.blue, Modifier.weight(1f))
                 StatTile("%.1f".format(avg), "Average score", Icons.Default.BarChart, Brand.teal, Modifier.weight(1f))
                 StatTile("${rows.sumOf { it.score.unexcused }}", "Unexcused", Icons.Default.Cancel, Brand.red, Modifier.weight(1f))
@@ -71,7 +71,7 @@ private fun Students() {
                 val best = maxOf(top.maxOf { it.score.score }, 0.01)
                 top.forEach { r ->
                     val mine = r.uid == M.uid
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(r.name.split(" ").first(), style = T.caption.copy(fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal), color = P.secondary, maxLines = 1, modifier = Modifier.width(76.dp))
                         Box(Modifier.weight(1f).height(16.dp), contentAlignment = Alignment.CenterStart) {
                             Box(Modifier.fillMaxWidth((r.score.score / best).toFloat().coerceIn(0.02f, 1f)).height(12.dp).clip(CircleShape).background(Brand.wash(if (mine) Brand.amber else Brand.teal)))
@@ -134,7 +134,7 @@ private fun TasksStats() {
     val overdue = open.filter { it.effectiveDue.isNotEmpty() && it.effectiveDue < Day.iso() }
     val fortnight = nowMs - 14 * 86_400_000.0
     val recentlyDone = all.filter { M.isDone(it) && it.updatedAt > fortnight }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         StatTile("${open.size}", "Open", Icons.Default.RadioButtonUnchecked, Brand.blue, Modifier.weight(1f))
         StatTile("${overdue.size}", "Overdue", Icons.Default.Warning, if (overdue.isEmpty()) P.secondary else Brand.red, Modifier.weight(1f))
         StatTile("${recentlyDone.size}", "Done, 2 weeks", Icons.Default.CheckCircle, Brand.green, Modifier.weight(1f))
@@ -145,7 +145,7 @@ private fun TasksStats() {
     CardBox {
         Text("By board", style = T.headline)
         byBoard.forEach { (b, parts) ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(b.name, style = T.caption, color = P.secondary, maxLines = 1, modifier = Modifier.width(96.dp))
                 Row(Modifier.weight(1f).height(12.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     parts.forEach { (c, n) -> Box(Modifier.weight(n.toFloat()).fillMaxHeight().clip(CircleShape).background(colors[c.id] ?: Brand.teal)) }
@@ -156,10 +156,10 @@ private fun TasksStats() {
                 Text("${parts.sumOf { it.second }}", style = T.captionStrong, textAlign = TextAlign.End, modifier = Modifier.width(28.dp))
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             (listOf("To Do" to Brand.blue, "In Progress" to Brand.amber, "Done" to Brand.green) +
                 if (byBoard.any { it.second.any { p -> p.first.id == "grants" } }) listOf("Grants" to Brand.violet) else emptyList()).forEach { (n, c) ->
-                Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(8.dp).clip(CircleShape).background(c)); Spacer(Modifier.width(5.dp)); Text(n, style = T.caption, color = P.secondary) }
+                Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(8.dp).clip(CircleShape).background(c)); Spacer(Modifier.width(4.dp)); Text(n, style = T.caption, color = P.secondary) }
             }
         }
     }
@@ -199,7 +199,7 @@ fun HelperChatsScreen() {
                     shown.groupBy { it.day }.toSortedMap(compareByDescending { it }).forEach { (day, list) ->
                         item(key = "d$day") { Text(Day.fmt(day, "EEEE, MMM d"), style = T.subStrong, color = P.secondary, modifier = Modifier.padding(top = 8.dp)) }
                         items(list, key = { it.id }) { e ->
-                            Column(Modifier.fillMaxWidth().glass(16.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Column(Modifier.fillMaxWidth().glass(16.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(e.name.ifEmpty { "Someone" }, style = T.subStrong)
                                     Text(Day.fmtMs(e.at, "h:mm a"), style = T.caption, color = P.secondary)

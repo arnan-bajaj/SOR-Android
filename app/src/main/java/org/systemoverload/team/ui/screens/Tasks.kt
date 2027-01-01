@@ -39,13 +39,24 @@ import org.systemoverload.team.ui.*
 @Composable
 fun TasksScreen() {
     val nav = LocalNav.current
-    Page("Tasks", back = false, large = true) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+    val open = M.myOpenTasks
+    val doing = open.count { it.columnId == "doing" }
+    val late = open.count { M.isLate(it) }
+    val soon = open.count { !M.isLate(it) && (Day.until(it.effectiveDue) ?: 99) <= 3 }
+    val summary = if (open.isEmpty()) "Nothing on your list right now" else if (soon == 0) "Nothing of yours is due in the next 3 days" else "$soon of yours ${if (soon == 1) "is" else "are"} due in the next 3 days"
+    HeroPage(Brand.blue, hero = {
+        HeroSurface(Brand.blue, Icons.Default.Checklist) {
+            Row { HeroTitle("Tasks", Modifier.weight(1f), M.currentSeason.name, summary); HelperButton() }
+        }
+    }) {
+            val mine = { nav.push(Screen.Board("mine")) }
+            StatStrip(listOf(
+                Stat(open.size - doing, "To do", Brand.blue, mine), Stat(doing, "In progress", Brand.orange, mine), Stat(late, "Late", if (late > 0) Brand.red else P.secondary, mine),
+            ), Modifier.padding(horizontal = Space.margin).padding(bottom = Space.s1))
             if ("subteams" !in M.loaded) Box(Modifier.padding(16.dp)) { SkeletonRows(6, 52.dp) }
             FormSection {
-                BoardRow("My Work", P.accent, Icons.Default.Person, M.myOpenTasks.size) { nav.push(Screen.Board("mine")) }
-            }
-            FormSection {
+                BoardRow("My Work", P.accent, Icons.Default.Person, open.size) { nav.push(Screen.Board("mine")) }
+                RowDivider()
                 BoardRow("Action Items", Brand.cyan, Icons.Default.Checklist, M.myOpenActionItems.size) { nav.push(Screen.ActionItems()) }
                 RowDivider()
                 BoardRow("Timeline", Brand.indigo, Icons.Default.Timeline, 0) { nav.push(Screen.Timeline) }
@@ -59,7 +70,6 @@ fun TasksScreen() {
             FormSection {
                 BoardRow("Archive", Brand.gray, Icons.Default.Archive, 0) { nav.push(Screen.Archive) }
             }
-        }
     }
 }
 
@@ -125,8 +135,8 @@ fun BoardScreen(boardId: String) {
                 val sc = statusColor(c.id)
                 Row(
                     Modifier.clip(CircleShape).background(if (on) sc else P.card).clickable { scope.launch { pager.animateScrollToPage(i) } }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (c.id == milestonesTab.id) Icon(Icons.Default.Flag, null, Modifier.size(16.dp), tint = if (on) Color.White else sc)
                     Text(c.name, style = T.subStrong, color = if (on) Color.White else sc)
@@ -141,9 +151,9 @@ fun BoardScreen(boardId: String) {
                 return@HorizontalPager
             }
             val list = tasksIn(c.id)
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if ("tasks" !in M.loaded) item { SkeletonRows() }
-                else if (list.isEmpty()) item { EmptyNote(if (c.id == M.doneColumnId) "Nothing finished yet." else "Nothing here.", Modifier.padding(top = 30.dp)) }
+                else if (list.isEmpty()) item { EmptyNote(if (c.id == M.doneColumnId) "Nothing finished yet" else "No tasks in ${c.name}", Modifier.padding(top = 32.dp)) }
                 items(list, key = { it.id }) { t -> TaskRow(t, showBoard = isMine, menu = true) { nav.push(Screen.Task(t.id)) } }
             }
         }
@@ -160,9 +170,9 @@ fun TaskRow(task: TaskItem, showBoard: Boolean = false, menu: Boolean = false, o
     var open by remember { mutableStateOf(false) }
     Box {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .combinedClickable(onClick = onClick, onLongClick = if (menu && M.canEdit) ({ haptics.performHapticFeedback(HapticFeedbackType.LongPress); open = true }) else null)
-                .glass(18.dp, if (done) null else tint).padding(14.dp),
+                .glass(16.dp, if (done) null else tint).padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(Modifier.clip(CircleShape).clickable(enabled = M.canEdit) {
@@ -175,10 +185,10 @@ fun TaskRow(task: TaskItem, showBoard: Boolean = false, menu: Boolean = false, o
                         textDecoration = if (done) TextDecoration.LineThrough else null, modifier = Modifier.weight(1f))
                     if (task.assigneeUids.isNotEmpty()) AvatarStack(task.assigneeUids)
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (showBoard) M.subteam(task.subteamId)?.let { s ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            SubteamDot(s.color, 7.dp); Spacer(Modifier.width(5.dp)); Text(s.name, style = T.caption, color = P.secondary)
+                            SubteamDot(s.color, 7.dp); Spacer(Modifier.width(4.dp)); Text(s.name, style = T.caption, color = P.secondary)
                         }
                     }
                     if (showBoard && M.onPlan(task)) Pill(if (task.isGoal) "Goal" else "Milestone", Icons.Default.Flag, Brand.indigo)
@@ -207,14 +217,14 @@ fun TaskRow(task: TaskItem, showBoard: Boolean = false, menu: Boolean = false, o
 @Composable
 fun ArchiveScreen() {
     Page("Archive") {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (M.archivedTasks.isEmpty()) item { EmptyNote("Nothing archived this season.") }
             items(M.archivedTasks, key = { it.id }) { t ->
                 Row(Modifier.fillMaxWidth().glass(16.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(t.title, style = T.body)
                         M.subteam(t.subteamId)?.let { s ->
-                            Row(verticalAlignment = Alignment.CenterVertically) { SubteamDot(s.color, 7.dp); Spacer(Modifier.width(5.dp)); Text(s.name, style = T.caption, color = P.secondary) }
+                            Row(verticalAlignment = Alignment.CenterVertically) { SubteamDot(s.color, 7.dp); Spacer(Modifier.width(4.dp)); Text(s.name, style = T.caption, color = P.secondary) }
                         }
                     }
                     if (M.canEdit) OutlinedButton(onClick = { M.unarchive(t); M.toast = "Restored “${t.title}”" }) { Text("Restore") }
@@ -255,18 +265,18 @@ fun NewTaskScreen(subteamId: String? = null, columnId: String? = null, onDone: (
         }
     }
 
-    AppBackground {
+    val on = M.subteam(board) // lit in the colour of the board it's going on
+    AppBackground(on?.color ?: Brand.blue) {
         Column(Modifier.fillMaxSize()) {
-            TopAppBar(
-                title = { Text("New task", style = T.headline) },
-                navigationIcon = { TextButton(onClick = onDone) { Text("Cancel") } },
-                actions = {
+            HeroSurface(on?.color ?: Brand.blue, Icons.Default.Add, bottom = Space.s2, gap = Space.s1) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onDone, contentPadding = PaddingValues(0.dp)) { Text("Cancel", color = P.text) }
+                    Spacer(Modifier.weight(1f))
                     if (saving) CircularProgressIndicator(Modifier.size(22.dp).padding(end = 8.dp), strokeWidth = 2.dp)
-                    else TextButton(onClick = { save() }, enabled = canAdd) { Text("Add", fontWeight = FontWeight.SemiBold) }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                windowInsets = WindowInsets.statusBars,
-            )
+                    else TextButton(onClick = { save() }, enabled = canAdd) { Text("Add", fontWeight = FontWeight.SemiBold, color = P.text.copy(alpha = if (canAdd) 1f else 0.4f)) }
+                }
+                HeroTitle("New task", detail = on?.let { "For ${it.name}" } ?: "Pick a board")
+            }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(bottom = 24.dp)) {
                 FormSection {
                     PlainField(title, { title = it }, "What needs doing?", style = T.title3)
@@ -282,7 +292,7 @@ fun NewTaskScreen(subteamId: String? = null, columnId: String? = null, onDone: (
                     RowDivider()
                     ChoiceRow("Priority", priority, Priority.entries.map { it to it.label }) { priority = it }
                 }
-                Caption("Slack reminds the owner when 90% of the time is up, like tasks made on the website.", modifier = Modifier.padding(horizontal = 30.dp, vertical = 6.dp))
+                Caption("Slack reminds the owner when 90% of the time is up, like tasks made on the website.", modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp))
             }
         }
     }

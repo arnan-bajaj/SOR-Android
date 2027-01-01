@@ -76,7 +76,7 @@ fun SlackLinkScreen() {
                 "Students sign up for meetings in Slack: react to the week's post in #meeting-signups with a meeting's emoji and it shows up here. For Slack to work, the board needs to know which Slack account is yours.",
                 style = T.body, color = P.secondary, textAlign = TextAlign.Center,
             )
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(buildAnnotatedString {
                     append("1. Open Slack and go to any channel, or a message to ")
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("@Team Board") }
@@ -96,14 +96,14 @@ fun SlackLinkScreen() {
                 }
                 code.isNotEmpty() -> {
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 54.dp).glass(14.dp).clickable {
+                        Modifier.fillMaxWidth().heightIn(min = 54.dp).glass(16.dp).clickable {
                             (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Slack command", command))
                             M.toast = "Copied. Paste it in Slack and send."
-                        }.padding(horizontal = 18.dp),
+                        }.padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(command, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(8.dp))
                         Icon(Icons.Default.ContentCopy, "Copy", Modifier.size(18.dp), tint = P.accent)
                     }
                     TextButton(onClick = {

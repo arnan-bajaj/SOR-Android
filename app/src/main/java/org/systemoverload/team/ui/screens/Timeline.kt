@@ -57,7 +57,7 @@ fun TimelineScreen() {
     Page("Timeline", tint = Brand.violet, actions = { if (M.canEdit) IconButton(onClick = { nav.push(Screen.NewGoal()) }) { Icon(Icons.Default.Add, "Add a goal") } }) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = if (undo == null) 28.dp else 104.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 when {
                     "tasks" !in M.loaded && !M.demo -> SkeletonRows(4)
                     sections.isEmpty() && show == "all" -> Empty()
@@ -66,7 +66,7 @@ fun TimelineScreen() {
                         Fixes(plan, sections) { undo = it }
                         ShowPicker(plan, ops, show) { show = it }
                         if (sections.isEmpty()) Text(if (show == "mine") "Nothing on the timeline has your name on it." else "This subteam has nothing on the timeline.",
-                            Modifier.fillMaxWidth().glass(18.dp).padding(24.dp), style = T.sub, color = P.secondary, textAlign = TextAlign.Center)
+                            Modifier.fillMaxWidth().glass(16.dp).padding(24.dp), style = T.sub, color = P.secondary, textAlign = TextAlign.Center)
                         else PlanList(plan, sections)
                         WebPlan()
                     }
@@ -123,7 +123,7 @@ private fun Summary(plan: SeasonPlan, sections: List<SeasonPlan.Section>) {
     val nav = LocalNav.current
     val all = sections.flatMap { it.lines }.map { plan.rows.getValue(it.id) }.filter { !it.item.isGoal }
     val doneText = "${all.count { it.item.done }} of ${count(all.size, "milestone")} done"
-    Column(Modifier.fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp))) {
+    Column(Modifier.fillMaxWidth().glass(16.dp).clip(RoundedCornerShape(16.dp))) {
         NowAndNext(plan, sections)
         HorizontalDivider(color = P.hairline)
         val c = M.nextCompetition
@@ -151,7 +151,7 @@ private fun NowAndNext(plan: SeasonPlan, sections: List<SeasonPlan.Section>, lab
 
 @Composable
 private fun SummaryRow(label: String, color: Color, title: String?, sub: String, more: String?, onClick: (() -> Unit)?, labelWidth: Dp = 88.dp) {
-    Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 14.dp, vertical = 11.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, style = T.foot.copy(fontWeight = FontWeight.SemiBold), color = color, modifier = Modifier.width(labelWidth).padding(top = 1.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (title != null) Text(title, style = T.subStrong)
@@ -163,7 +163,7 @@ private fun SummaryRow(label: String, color: Color, title: String?, sub: String,
 
 /** A piece for each step, colored by how it's doing. */
 @Composable
-private fun StepBar(plan: SeasonPlan, steps: List<SeasonPlan.Row>, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth().height(5.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+private fun StepBar(plan: SeasonPlan, steps: List<SeasonPlan.Row>, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth().height(5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
     steps.forEach { x -> plan.status(x).kind.let { k -> Box(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(if (k == Kind.next) P.secondary.copy(alpha = 0.3f) else colorOf(k))) } }
 }
 
@@ -177,21 +177,21 @@ fun HomeTimeline() {
     val sections = plan.sections(M.opsSubteams)
     val loading = "tasks" !in M.loaded
     if (!loading && sections.isEmpty() && !M.canEdit) return
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionTitle("Timeline", Modifier.weight(1f))
             TextButton(onClick = open) { Text("See all") }
         }
         if (loading) SkeletonRows(2)
-        else if (sections.isEmpty()) Row(Modifier.fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp)).clickable(onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        else if (sections.isEmpty()) Row(Modifier.fillMaxWidth().glass(16.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = open).padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(Icons.Default.Flag, Brand.violet, 36.dp)
             Text("No plan for ${M.currentSeason.name} yet. Add the first goal.", Modifier.weight(1f), color = P.secondary)
             Chevron()
-        } else Column(Modifier.fillMaxWidth().glass(22.dp, Brand.violet).clip(RoundedCornerShape(22.dp))) {
+        } else Column(Modifier.fillMaxWidth().glass(24.dp, Brand.violet).clip(RoundedCornerShape(24.dp))) {
             sections.firstNotNullOfOrNull { s -> s.goal?.takeIf { !it.item.done && it.due != null } }?.let { g ->
                 val n = g.due!! - plan.today
                 val steps = plan.steps(g.id)
-                Column(Modifier.fillMaxWidth().clickable(onClick = open).padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(Modifier.fillMaxWidth().clickable(onClick = open).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("NEXT GOAL · ${(if (n < 0) "${SeasonPlan.days(-n)} overdue" else SeasonPlan.away(n)).uppercase()}", style = T.tiny, color = if (n < 0) colorOf(Kind.late) else Brand.violet)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(g.item.title, Modifier.weight(1f), style = T.headline)
@@ -206,7 +206,7 @@ fun HomeTimeline() {
             val problems = plan.problems(sections)
             if (problems.isNotEmpty()) {
                 HorizontalDivider(color = P.hairline)
-                Row(Modifier.fillMaxWidth().clickable(onClick = open).heightIn(min = 48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().clickable(onClick = open).heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Glyph(plan.status(problems.first()).kind)
                     Text("${count(problems.size, "thing")} to fix", Modifier.weight(1f), style = T.subStrong)
                     Chevron()
@@ -233,8 +233,8 @@ private fun Fixes(plan: SeasonPlan, sections: List<SeasonPlan.Section>, onChange
         val says = "${r.quoted} is now ${if (start == null || start == due) "due ${short(due)}" else span(start, due)}"
         onChange(ChangeNote(says + if (later > 0) ", and ${count(later, "later milestone")} moved with it" else "", changes))
     }
-    Column(Modifier.fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp)).padding(vertical = 12.dp)) {
-        Text("${count(list.size, "thing")} to fix", style = T.foot.copy(fontWeight = FontWeight.SemiBold), color = P.secondary, modifier = Modifier.padding(horizontal = 14.dp).semantics { heading() })
+    Column(Modifier.fillMaxWidth().glass(16.dp).clip(RoundedCornerShape(16.dp)).padding(vertical = 12.dp)) {
+        Text("${count(list.size, "thing")} to fix", style = T.foot.copy(fontWeight = FontWeight.SemiBold), color = P.secondary, modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() })
         (if (all) list else list.take(1)).forEach { r -> // one, so the plan itself is in sight
             val s = plan.status(r)
             val goal = r.item.isGoal
@@ -252,14 +252,14 @@ private fun Fixes(plan: SeasonPlan, sections: List<SeasonPlan.Section>, onChange
                     else "It ${if (r.hasStart) "starts" else "is due"} ${short(r.start!!)}, but it has to wait for ${dep.quoted}, due ${short(dep.due!!)}."
             }
             Column(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Task(r.id)) }.padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Task(r.id)) }.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Glyph(s.kind)
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(say, style = T.subStrong)
                         Text(why, style = T.foot, color = P.secondary)
                     }
                 }
-                if (M.canEdit) FlowRow(Modifier.padding(start = 44.dp, end = 14.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (M.canEdit) FlowRow(Modifier.padding(start = 44.dp, end = 16.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (s.clash == null) {
                         FixButton("It's done") { onChange(ChangeNote("${r.quoted} is done", M.markDone(r.id))) }
                         FixButton("New date") { moving = r }
@@ -290,8 +290,8 @@ private class ChangeNote(val text: String, val changes: List<TaskChange>)
 @Composable
 private fun UndoBar(n: ChangeNote, modifier: Modifier, onGone: () -> Unit) {
     LaunchedEffect(n) { delay(10_000); onGone() }
-    Row(modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(P.sheet).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(n.text, style = T.sub, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
+    Row(modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(P.sheet).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(n.text, style = T.sub, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
         TextButton(onClick = { M.applyChanges(n.changes, undo = true); onGone() }) { Text("Undo", fontWeight = FontWeight.SemiBold) }
     }
 }
@@ -304,7 +304,7 @@ private fun ShowPicker(plan: SeasonPlan, ops: Set<String>, show: String, onPick:
     val here = plan.sections(ops).flatMap { s -> listOfNotNull(s.goal) + s.lines.map { plan.rows.getValue(it.id) } }.map { it.item.subteamId }.toSet()
     val options = listOf("all" to "Everyone's milestones", "mine" to "My milestones") + M.boards.filter { it.id in here || it.id == show }.map { it.id to it.name }
     Box {
-        Row(Modifier.fillMaxWidth().glass(14.dp).clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = "Choose whose milestones to show") { open = true }.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().glass(16.dp).clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = "Choose whose milestones to show") { open = true }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(options.firstOrNull { it.first == show }?.second ?: "", style = T.subStrong, modifier = Modifier.weight(1f))
             Icon(Icons.Default.UnfoldMore, null, Modifier.size(18.dp), tint = P.secondary)
         }
@@ -347,8 +347,8 @@ private fun PlanList(plan: SeasonPlan, sections: List<SeasonPlan.Section>) {
             when (stop) {
                 Stop.Today -> StopRow(first, last, P.accent, true, "Today", short(plan.today), P.accent)
                 is Stop.Comp -> StopRow(first, last, P.text, true, short(stop.day), if (stop.day <= plan.today) "now" else SeasonPlan.away(stop.day - plan.today)) {
-                    Row(Modifier.padding(top = 8.dp).glass(16.dp).clip(RoundedCornerShape(16.dp)).clickable { nav.push(Screen.Meeting(stop.c.id)) }.padding(horizontal = 14.dp, vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.padding(top = 8.dp).glass(16.dp).clip(RoundedCornerShape(16.dp)).clickable { nav.push(Screen.Meeting(stop.c.id)) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Default.EmojiEvents, null, Modifier.size(18.dp), tint = P.secondary)
                         Text(stop.c.title, style = T.subStrong)
                     }
@@ -378,7 +378,7 @@ private fun StopRow(first: Boolean, last: Boolean, dot: Color, filled: Boolean, 
         if (!last) drawLine(line, Offset(x, y + gap), Offset(x, size.height), w)
         if (filled) drawCircle(dot, r + 1.dp.toPx(), Offset(x, y)) else drawCircle(dot, r, Offset(x, y), style = Stroke(w))
     }.padding(start = 24.dp, bottom = if (last) 0.dp else 18.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(day, style = T.subStrong, color = dayColor)
             Text(away, style = T.foot, color = P.secondary)
         }
@@ -395,18 +395,18 @@ private fun SectionCard(plan: SeasonPlan, s: SeasonPlan.Section, folded: Boolean
     val toFix = s.lines.count { l -> plan.status(plan.rows.getValue(l.id)).kind.let { it == Kind.late || it == Kind.clash } }
     val meta = if (g != null) words(subOf(g)?.let { "$it goal" }, if (steps.isEmpty()) "No milestones yet" else "${steps.count { it.item.done }} of ${count(steps.size, "milestone")} done", whoOf(g), if (folded && toFix > 0) "$toFix to fix" else "")
         else if (s.id == "undated") "Give these a due date to put them on the timeline" else count(s.lines.size, "task")
-    Column(modifier.fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp)).padding(bottom = if (folded || s.lines.isEmpty()) 0.dp else 4.dp)) {
+    Column(modifier.fillMaxWidth().glass(16.dp).clip(RoundedCornerShape(16.dp)).padding(bottom = if (folded || s.lines.isEmpty()) 0.dp else 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).clickable { if (g != null) nav.push(Screen.Task(g.id)) else onFold() }.padding(start = 14.dp, top = 12.dp, bottom = 10.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f).clickable { if (g != null) nav.push(Screen.Task(g.id)) else onFold() }.padding(start = 16.dp, top = 12.dp, bottom = 8.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(s.title, style = T.headline, color = if (g?.item?.done == true) P.secondary else P.text)
                 Text(meta, style = T.foot, color = P.secondary)
             }
             if (s.lines.isNotEmpty()) IconButton(onClick = onFold) { Icon(Icons.Default.ExpandMore, "${if (folded) "Show" else "Hide"} the milestones of ${s.title}", Modifier.rotate(if (folded) -90f else 0f), tint = P.secondary) }
         }
-        if (steps.isNotEmpty()) StepBar(plan, steps, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp))
-        if (g != null) plan.status(g).takeIf { it.kind == Kind.clash }?.let { Text(it.text, style = T.captionStrong, color = colorOf(Kind.clash), modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp)) }
+        if (steps.isNotEmpty()) StepBar(plan, steps, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+        if (g != null) plan.status(g).takeIf { it.kind == Kind.clash }?.let { Text(it.text, style = T.captionStrong, color = colorOf(Kind.clash), modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) }
         if (!folded) s.lines.forEach { l -> StepRow(plan, plan.rows.getValue(l.id), l.depth) }
-        if (g != null && !g.item.done && !folded && M.canEdit) Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.NewMilestone(g.id)) }.heightIn(min = 48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (g != null && !g.item.done && !folded && M.canEdit) Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.NewMilestone(g.id)) }.heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Default.Add, null, Modifier.size(20.dp), tint = P.secondary)
             Text(if (s.lines.isEmpty()) "Add its first milestone" else "Add a milestone", style = T.subStrong, color = P.secondary)
         }
@@ -422,7 +422,7 @@ private fun StepRow(plan: SeasonPlan, r: SeasonPlan.Row, depth: Int, ticks: Bool
     val inner = if (goal) plan.steps(r.id) else emptyList()
     val info = if (goal) words(subOf(r)?.let { "$it goal" } ?: "Goal", if (inner.isEmpty()) "" else "${inner.count { it.item.done }} of ${inner.size} done")
         else words(whoOf(r).ifEmpty { if (r.item.done) "" else nobody(r) }, subOf(r))
-    Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Task(r.id)) }.heightIn(min = 48.dp).padding(start = (14 + depth * 22).dp, end = 14.dp, top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Task(r.id)) }.heightIn(min = 48.dp).padding(start = (14 + depth * 22).dp, end = 14.dp, top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (ticks && M.canEdit) {
             val haptics = LocalHapticFeedback.current
             Box(Modifier.clip(CircleShape).clickable(onClickLabel = if (r.item.done) "Mark not done" else "Mark done") {
@@ -448,19 +448,19 @@ private fun StepRow(plan: SeasonPlan, r: SeasonPlan.Row, depth: Int, ticks: Bool
 @Composable
 fun BoardMilestones(boardId: String, onlyMine: Boolean, plan: SeasonPlan, sections: List<SeasonPlan.Section>) {
     val nav = LocalNav.current
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if ("tasks" !in M.loaded && !M.demo) { item { SkeletonRows() }; return@LazyColumn }
         M.nextCompetition?.let { c ->
             val n = (SeasonPlan.day(c.dayKey) ?: plan.today) - plan.today
             item(key = "comp") {
-                Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.EmojiEvents, null, Modifier.size(16.dp), tint = P.secondary)
                     Text("${c.title} is ${if (n <= 0) "on now" else SeasonPlan.away(n)}", style = T.foot.copy(fontWeight = FontWeight.SemiBold), color = P.secondary)
                 }
             }
         }
         if (sections.isEmpty()) item(key = "none") {
-            Column(Modifier.fillMaxWidth().glass(18.dp).padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().glass(16.dp).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Outlined.Flag, null, Modifier.size(36.dp), tint = P.secondary)
                 Text(if (onlyMine) "None of these have you as project manager" else "No milestones yet", style = T.headline, textAlign = TextAlign.Center)
                 Text("Milestones come from the Timeline: what this board has to reach for each of the team's goals, and who's managing it.", style = T.sub, color = P.secondary, textAlign = TextAlign.Center)
@@ -468,18 +468,18 @@ fun BoardMilestones(boardId: String, onlyMine: Boolean, plan: SeasonPlan, sectio
         }
         items(sections, key = { it.id }) { s ->
             val g = s.goal
-            Column(Modifier.fillMaxWidth().glass(18.dp).clip(RoundedCornerShape(18.dp))) {
-                if (g != null) Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Task(g.id)) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.fillMaxWidth().glass(16.dp).clip(RoundedCornerShape(16.dp))) {
+                if (g != null) Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Task(g.id)) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(if (g.item.subteamId == "goals") "TEAM GOAL" else "GOAL", style = T.tiny, color = Brand.indigo)
                         Text(s.title, style = T.headline, color = if (g.item.done) P.secondary else P.text)
                         Text(words(g.due?.let { "Due ${short(it)}" }, g.due?.let { if (g.item.done) "done" else SeasonPlan.away(it - plan.today) }, whoOf(g)), style = T.foot, color = P.secondary)
                     }
                     Chevron()
-                } else Text(s.title, style = T.headline, modifier = Modifier.padding(14.dp))
+                } else Text(s.title, style = T.headline, modifier = Modifier.padding(16.dp))
                 s.lines.forEach { l -> StepRow(plan, plan.rows.getValue(l.id), l.depth, ticks = true) }
-                if (g != null && !g.item.done && boardId != "mine" && M.canEdit) Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.NewMilestone(g.id, boardId)) }.heightIn(min = 48.dp).padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (g != null && !g.item.done && boardId != "mine" && M.canEdit) Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.NewMilestone(g.id, boardId)) }.heightIn(min = 48.dp).padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.Add, null, Modifier.size(20.dp), tint = P.secondary)
                     Text("Add a milestone", style = T.subStrong, color = P.secondary)
                 }
@@ -493,7 +493,7 @@ fun BoardMilestones(boardId: String, onlyMine: Boolean, plan: SeasonPlan, sectio
 @Composable
 private fun Empty() {
     val nav = LocalNav.current
-    Column(Modifier.fillMaxWidth().glass(22.dp).padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().glass(24.dp).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(Icons.Outlined.Flag, null, Modifier.size(36.dp), tint = P.secondary)
         Text("No plan for ${M.currentSeason.name} yet", style = T.headline, textAlign = TextAlign.Center)
         Text(if (M.canEdit) "A plan is a few goals, each with the milestones to get there. Add the first goal." else "The team's goals show up here once they're added.", style = T.sub, color = P.secondary, textAlign = TextAlign.Center)

@@ -4,8 +4,6 @@
 
 **Milestones (2026-12-28):** what the Timeline's goals are made of (a step, in the code) is a milestone: `tasks/{id}.milestone`, or, on older cards, part of a goal with a start and a due date (`AppModel.isMilestone`). Goals and milestones have a project manager instead of an owner (still `assigneeUids`, so Slack and notifications reach them), are kept out of a board's columns, and sit in its first tab, Milestones (`BoardMilestones` in `ui/screens/Timeline.kt`). The website and SOR-iOS follow the same rule; change all three together.
 
-**1.3.0:** the redesign from 2026-12-27 (Home hero, 8-point grid, type scale, layered glass) is on the `redesign-1.3.0` branch, not in 1.2.1.
-
 A native Android app (Kotlin, Jetpack Compose) for the FRC 6059 System Overload team board. It reads and writes the same
 Firestore database as the website (https://team.systemoverload.org) and the iPhone app, under the same `firestore.rules`.
 Every write mirrors the website's document shapes, so the website, the Slack bot and both apps stay in step.
@@ -89,6 +87,10 @@ add two environment secrets, copied on the Mac that has the key (never commit th
 - **Calendar ids** must match the website, the bot and the iPhone app. `CalendarParityTest` checks the Kotlin parser
   against the bot's `lib/calendar.mjs` output for `app/src/test/resources/fixture.ics` (regenerate `fixture.expected`
   with the bot's `parseICS` + `expand` when the parser changes there).
+
+## Design system
+
+`ui/Theme.kt`: an 8-point grid (`Space`), one type scale (`T`), corner radii (`Radius`) and three glass depths (`Glass.Sunken` inside a card, `Base`, and at most one `Raised` per screen). All five tabs open the same way (1.3.0, `ui/Hero.kt`): a full-bleed hero with the page's one headline, lit in a colour that means something (Home and Meetings: the meeting that's on or next; Create: the board; You: your first subteam). Use `HeroSurface`, `HeroTitle`, `HeroPage` and `StatStrip` rather than a new header on one page. Same as the iPhone app's `Views/Theme.swift` and `Views/Hero.swift`; change both together.
 
 ## Rules carried over from the iPhone app
 

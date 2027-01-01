@@ -50,7 +50,7 @@ fun BoardRoomScreen() {
             if (M.isBoardMember) IconButton(onClick = { nav.push(Screen.NewActionItem(Track.board, true)) }) { Icon(Icons.Default.Add, "New confidential item") }
         }
     }) {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Segmented(listOf("channel" to "Channel", "items" to "Action items", "agendas" to "Agendas"), part) { part = it }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Lock, null, Modifier.size(13.dp), tint = P.secondary); Spacer(Modifier.width(4.dp))
@@ -76,9 +76,9 @@ private fun BoardChannel() {
     val state = rememberLazyListState()
     LaunchedEffect(list.size) { if (list.isNotEmpty()) state.animateScrollToItem(list.size) }
     Column(Modifier.fillMaxSize().imePadding()) {
-        LazyColumn(Modifier.weight(1f), state = state, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.weight(1f), state = state, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                Row(Modifier.fillMaxWidth().glass(18.dp, Brand.violet).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth().glass(16.dp, Brand.violet).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     IconTile(Icons.Default.EventRepeat, Brand.violet, 36.dp)
                     Column(Modifier.weight(1f)) {
                         Text("The team is on", style = T.caption, color = P.secondary)
@@ -91,15 +91,15 @@ private fun BoardChannel() {
             else if (M.boardChannel.isEmpty()) item { EmptyNote("No messages yet.") }
             items(list, key = { it.id }) { m ->
                 if (m.kind == "season") {
-                    Text(m.text, style = T.caption, color = P.secondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp))
+                    Text(m.text, style = T.caption, color = P.secondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
                 } else {
                     val mine = m.authorId == M.uid
                     var menu by remember { mutableStateOf(false) }
                     Box(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
-                            if (!mine) { PersonAvatar(m.authorId, 30.dp); Spacer(Modifier.width(10.dp)) }
-                            Column(Modifier.widthIn(max = 290.dp), horizontalAlignment = if (mine) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (!mine) { PersonAvatar(m.authorId, 30.dp); Spacer(Modifier.width(8.dp)) }
+                            Column(Modifier.widthIn(max = 290.dp), horizontalAlignment = if (mine) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (!mine) Text(M.person(m.authorId)?.name ?: m.authorName, style = T.captionStrong)
                                     Text(Day.fmtMs(m.createdAt, "MMM d, h:mm a"), style = T.caption, color = P.secondary)
                                 }
@@ -107,7 +107,7 @@ private fun BoardChannel() {
                                     modifier = Modifier.clip(RoundedCornerShape(16.dp))
                                         .then(if (mine) Modifier.background(Brand.wash(Brand.blue)) else Modifier.background(P.row))
                                         .combinedClickable(onClick = {}, onLongClick = { if (!mine) menu = true })
-                                        .padding(horizontal = 12.dp, vertical = 9.dp))
+                                        .padding(horizontal = 12.dp, vertical = 8.dp))
                             }
                         }
                         ReportMenu(menu, { menu = false }, m.authorId) { reporting = ReportTarget("message", "boardChannel/${m.id}", "", m.authorId, m.text) }
@@ -116,7 +116,7 @@ private fun BoardChannel() {
             }
         }
         if (M.isBoardMember) Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(text, { text = it }, Modifier.weight(1f), placeholder = { Text("Message the Board") }, maxLines = 5, shape = RoundedCornerShape(22.dp))
+            OutlinedTextField(text, { text = it }, Modifier.weight(1f), placeholder = { Text("Message the Board") }, maxLines = 5, shape = RoundedCornerShape(24.dp))
             FilledIconButton(onClick = { val t = text; text = ""; scope.launch { M.postToBoard(t) } }, enabled = text.isNotBlank(), modifier = Modifier.size(48.dp)) {
                 Icon(Icons.AutoMirrored.Filled.Send, "Send")
             }
@@ -145,7 +145,7 @@ fun AgendaDocsList(track: Track) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { M.wantAgendaDocs() }
     val (agendas, google) = M.docsFor(track)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (agendas.isEmpty() && google.isEmpty()) item { EmptyNote("No agendas yet. Start one on the website, or with /agenda in Slack.") }
         items(google, key = { "g" + it.id }) { g ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { openUrl(context, g.url) }.glass(16.dp).padding(12.dp),
@@ -180,7 +180,7 @@ fun AgendaDocScreen(id: String, board: Boolean) {
         if (doc == null) { EmptyNote("This agenda is gone."); return@Page }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             FormSection {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${Track.of(doc.track)?.label ?: "Meeting"} agenda", style = T.title)
                     Text(Day.fmt(doc.date, "EEEE, MMM d") + if (doc.startTime.isEmpty()) "" else " · ${doc.startTime}", color = P.secondary)
                 }
@@ -188,7 +188,7 @@ fun AgendaDocScreen(id: String, board: Boolean) {
             if (doc.items.isNotEmpty()) FormSection("Topics · ${doc.totalMinutes} min") {
                 doc.items.forEachIndexed { i, it ->
                     if (i > 0) RowDivider()
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(it.topic, style = T.headline, modifier = Modifier.weight(1f))
                             if (it.minutes > 0) Text("${it.minutes} min", style = T.captionStrong, color = P.secondary)
@@ -201,8 +201,8 @@ fun AgendaDocScreen(id: String, board: Boolean) {
                 }
             }
             listOf("Purpose" to doc.purpose, "Key takeaways" to doc.takeaways, "Topics discussed" to doc.topics, "Next steps" to doc.nextSteps)
-                .filter { it.second.isNotEmpty() }.forEach { (t, v) -> FormSection(t) { SelectionContainer { Text(v, modifier = Modifier.padding(14.dp)) } } }
-            if (doc.attended.isNotEmpty()) FormSection("Attended") { Text(doc.attended.joinToString(", "), modifier = Modifier.padding(14.dp)) }
+                .filter { it.second.isNotEmpty() }.forEach { (t, v) -> FormSection(t) { SelectionContainer { Text(v, modifier = Modifier.padding(16.dp)) } } }
+            if (doc.attended.isNotEmpty()) FormSection("Attended") { Text(doc.attended.joinToString(", "), modifier = Modifier.padding(16.dp)) }
             if (doc.recording.isNotEmpty()) FormSection {
                 FormRow(onClick = { openUrl(context, doc.recording) }) { Icon(Icons.Default.PlayCircle, null, tint = P.accent); Text("Recording", color = P.accent) }
             }

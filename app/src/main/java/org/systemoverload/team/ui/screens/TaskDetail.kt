@@ -95,7 +95,7 @@ private fun TaskDetail(t: TaskItem) {
                 EditField(t.title, "Title", edit, T.title3) { v -> if (v.isNotBlank() && v.trim() != t.title) M.update(t, mapOf("title" to v.trim())) }
                 M.subteam(t.subteamId)?.let { s ->
                     Row(Modifier.padding(start = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        SubteamDot(s.color); Spacer(Modifier.width(6.dp)); Text(s.name, style = T.sub, color = P.secondary)
+                        SubteamDot(s.color); Spacer(Modifier.width(8.dp)); Text(s.name, style = T.sub, color = P.secondary)
                     }
                 }
             }
@@ -145,13 +145,13 @@ private fun TaskDetail(t: TaskItem) {
                 }
                 if (!plan || t.estHours.isNotEmpty()) {
                     RowDivider()
-                    Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Est. hours", style = T.body)
                         EditField(t.estHours, "0", edit, keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal)) { M.update(t, mapOf("estHours" to it)) }
                     }
                 }
                 RowDivider()
-                Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Subsystem", style = T.body)
                     EditField(t.subsystem, "e.g. Intake", edit) { M.update(t, mapOf("subsystem" to it)) }
                 }
@@ -159,7 +159,7 @@ private fun TaskDetail(t: TaskItem) {
                 ToggleRow("Flag for attention", t.flagged, enabled = edit, icon = Icons.Default.Flag) { M.update(t, mapOf("flagged" to it)) }
                 if (!plan) {
                     RowDivider()
-                    Text("Definition of done", style = T.caption, color = P.secondary, modifier = Modifier.padding(start = 14.dp, top = 10.dp))
+                    Text("Definition of done", style = T.caption, color = P.secondary, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
                     EditField(t.dod, "How will you know this is finished?", edit) { M.update(t, mapOf("dod" to it)) }
                 }
             }
@@ -178,7 +178,7 @@ private fun TaskDetail(t: TaskItem) {
                     }
                     RowDivider()
                 }
-                if (edit) Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (edit) Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.AddCircleOutline, null, tint = P.secondary)
                     PlainField(newItem, { newItem = it }, if (plan) "Add something it has to include" else "Add an item", singleLine = true, keyboard = KeyboardOptions(imeAction = ImeAction.Done))
                     val text = newItem.trim()
@@ -187,9 +187,9 @@ private fun TaskDetail(t: TaskItem) {
             }
             FormSection("Comments") {
                 val shown = comments.filter { !M.isBlocked(it.authorId) }
-                if (shown.isEmpty()) Text("No comments yet.", color = P.secondary, modifier = Modifier.padding(14.dp))
+                if (shown.isEmpty()) Text("No comments yet.", color = P.secondary, modifier = Modifier.padding(16.dp))
                 shown.forEach { c -> CommentRow(c) { reporting = ReportTarget("comment", "tasks/${t.id}/comments/${c.id}", t.id, c.authorId, c.body) } }
-                if (shown.size < comments.size) Text("Comments from people you blocked are hidden.", style = T.caption, color = P.secondary, modifier = Modifier.padding(14.dp))
+                if (shown.size < comments.size) Text("Comments from people you blocked are hidden.", style = T.caption, color = P.secondary, modifier = Modifier.padding(16.dp))
                 if (edit) {
                     RowDivider()
                     Row(Modifier.padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -246,7 +246,7 @@ private fun PriorityRow(t: TaskItem, edit: Boolean) {
 @Composable
 private fun DepsRows(label: String, t: TaskItem, edit: Boolean, pick: () -> Unit) {
     val deps = t.blockedBy.mapNotNull { M.task(it) }
-    ValueRow(label, if (t.blockedBy.isEmpty()) "Nothing" else deps.joinToString(", ") { it.title }, pick, edit)
+    ValueRow(label, if (t.blockedBy.isEmpty()) "Nothing" else "${deps.size}", pick, edit)
     deps.forEach { TaskLinkRow(it) }
 }
 
@@ -270,7 +270,7 @@ private fun GoalSection(t: TaskItem, edit: Boolean, pickParts: () -> Unit) {
             val parts = t.childIds.mapNotNull { M.task(it) }
             if (parts.isNotEmpty()) {
                 val done = parts.count { M.isDone(it) }
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     LinearProgressIndicator(progress = { done / parts.size.toFloat() }, Modifier.fillMaxWidth())
                     Text("$done of ${parts.size} done", style = T.caption, color = P.secondary, modifier = Modifier.padding(top = 4.dp))
                 }
@@ -295,7 +295,7 @@ private fun GoalSection(t: TaskItem, edit: Boolean, pickParts: () -> Unit) {
 private fun CommentRow(c: Comment, report: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
-        Row(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { if (c.authorId != M.uid) menu = true }).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { if (c.authorId != M.uid) menu = true }).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PersonAvatar(c.authorId, 28.dp)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -353,7 +353,7 @@ private fun PhotosSection(task: TaskItem, edit: Boolean, report: (ReportTarget) 
             Text("Add photos", color = P.accent, modifier = Modifier.weight(1f))
             if (adding) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
         }
-        if (live.isEmpty() && (!edit || M.demo)) Text("No photos.", color = P.secondary, modifier = Modifier.padding(14.dp))
+        if (live.isEmpty() && (!edit || M.demo)) Text("No photos.", color = P.secondary, modifier = Modifier.padding(16.dp))
     }
     viewing?.let { id -> PhotoFull(id) { viewing = null } }
 }

@@ -42,27 +42,21 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
     var wrappedOpen by remember { mutableStateOf<Season?>(null) }
     LaunchedEffect(Unit) { M.wantReports() }
     wrappedOpen?.let { s -> WrappedStory(s) { wrappedOpen = null } }
-    Page("You", back = false, large = true) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            FormSection {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Box(Modifier.metalRing(3.dp)) { Avatar(M.profile?.name ?: "", M.authPhoto, 64.dp) }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(M.profile?.name ?: "", style = T.title3)
-                        Text(M.authEmail, style = T.sub, color = P.secondary)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Pill(M.role.label, tint = P.accent)
-                            M.profile?.takeIf { it.memberType.isNotEmpty() }?.let { Pill(it.memberTypeLabel) }
-                        }
-                    }
-                }
-                val ids = M.profile?.subteamIds ?: emptyList()
-                if (ids.isNotEmpty()) FlowRow(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ids.mapNotNull { M.subteam(it) }.forEach { s ->
-                        Row(verticalAlignment = Alignment.CenterVertically) { SubteamDot(s.color, 8.dp); Spacer(Modifier.width(5.dp)); Text(s.name, style = T.sub) }
-                    }
-                }
+    val teams = (M.profile?.subteamIds ?: emptyList()).mapNotNull { M.subteam(it) }
+    val color = teams.firstOrNull()?.color ?: Brand.blue // lit in your first subteam's colour
+    HeroPage(color, hero = {
+        HeroSurface(color, Icons.Default.Person, gap = Space.s2) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+                Box(Modifier.metalRing(3.dp)) { Avatar(M.profile?.name ?: "", M.authPhoto, 64.dp) }
+                HeroTitle(M.profile?.name ?: "", Modifier.weight(1f), detail = M.authEmail)
             }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s1), verticalArrangement = Arrangement.spacedBy(Space.s1)) {
+                HeroChip(M.role.label)
+                M.profile?.takeIf { it.memberType.isNotEmpty() }?.let { HeroChip(it.memberTypeLabel) }
+                teams.forEach { HeroChip(it.name, it.color) }
+            }
+        }
+    }) {
             FormSection {
                 NavRow("Ask the Helper", Icons.Default.AutoAwesome, Brand.violet) { nav.push(Screen.Helper) }
                 RowDivider()
@@ -102,7 +96,7 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
                 RowDivider()
                 ValueRow("Version", M.version)
             }
-            FormSection(footer = "Deleting removes your profile, your private answers and your sign-in. Tasks, comments and attendance you were part of stay with the team's records.") {
+            FormSection(footer = if (M.demo) null else "Deleting removes your profile, your private answers and your sign-in. Tasks, comments and attendance you were part of stay with the team's records.") {
                 FormRow(onClick = { WidgetSnapshot.clear(context); M.signOut() }) {
                     Icon(Icons.AutoMirrored.Filled.Logout, null, tint = P.accent); Text(if (M.demo) "Leave the Demo" else "Sign Out", color = P.accent)
                 }
@@ -114,7 +108,6 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
                     }
                 }
             }
-        }
     }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
@@ -135,13 +128,22 @@ fun YouScreen(appearance: String, setAppearance: (String) -> Unit) {
     )
 }
 
+/** Readable on any hero colour, where a tinted pill isn't. */
+@Composable
+private fun HeroChip(text: String, dot: Color? = null) {
+    Row(Modifier.clip(CircleShape).background(P.text.copy(alpha = 0.12f)).padding(horizontal = Space.tight, vertical = Space.half), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.half)) {
+        if (dot != null) SubteamDot(dot, 8.dp)
+        Text(text, style = T.captionStrong)
+    }
+}
+
 @Composable
 fun NavRow(title: String, icon: ImageVector, color: Color, badge: Pair<String, Color>? = null, onClick: () -> Unit) {
     FormRow(onClick = onClick) {
         IconTile(icon, color, 30.dp)
         Text(title, style = T.body, modifier = Modifier.weight(1f))
         if (badge != null) Text(badge.first, style = T.captionStrong, color = Color.White,
-            modifier = Modifier.clip(CircleShape).background(badge.second).padding(horizontal = 8.dp, vertical = 3.dp))
+            modifier = Modifier.clip(CircleShape).background(badge.second).padding(horizontal = 8.dp, vertical = 4.dp))
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = P.tertiary)
     }
 }
@@ -153,7 +155,7 @@ fun NotificationSettingsScreen() {
     Page("Notifications") {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             if (!M.pushAllowed) FormSection {
-                Text("Notifications are off for this app.", modifier = Modifier.padding(14.dp))
+                Text("Notifications are off for this app.", modifier = Modifier.padding(16.dp))
                 FormRow(onClick = {
                     context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
                 }) { Text("Turn them on in Settings", color = P.accent) }
@@ -186,7 +188,7 @@ fun TeamScreen() {
                 FormSection("Waiting for approval") {
                     M.pendingPeople.forEachIndexed { i, p ->
                         if (i > 0) RowDivider()
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Avatar(p.name, p.photoURL, 40.dp)
                                 Column {

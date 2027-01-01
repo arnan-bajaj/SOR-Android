@@ -61,7 +61,7 @@ fun SignInScreen() {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(1f))
             Image(painterResource(R.drawable.logo), null, Modifier.size(150.dp).shadow(20.dp, CircleShape).clip(CircleShape))
-            Text("SOR Team Board", style = T.largeTitle, modifier = Modifier.padding(top = 28.dp))
+            Text("SOR Team Board", style = T.display, modifier = Modifier.padding(top = 32.dp))
             Text("Tasks, meetings and check-ins for FRC 6059 System Overload.", style = T.body, color = P.secondary,
                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp, start = 8.dp, end = 8.dp))
             Spacer(Modifier.weight(1f))
@@ -70,7 +70,7 @@ fun SignInScreen() {
                 Text("I agree to the Privacy Policy", style = T.bodyMedium)
             }
             Row(
-                Modifier.fillMaxWidth().height(54.dp).alpha(if (agreed) 1f else 0.5f).clip(RoundedCornerShape(16.dp)).background(Color.White)
+                Modifier.fillMaxWidth().height(56.dp).alpha(if (agreed) 1f else 0.5f).clip(RoundedCornerShape(16.dp)).background(Color.White)
                     .clickable(enabled = !busy && agreed) {
                         val a = context.findActivity() ?: return@clickable
                         busy = true
@@ -79,17 +79,17 @@ fun SignInScreen() {
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.Black, strokeWidth = 2.dp) else GoogleMark()
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(8.dp))
                 Text("Continue with Google", style = T.headline, color = Color.Black)
             }
             Text("Use the Google account you use for the team. A Board member approves new people.", style = T.foot, color = P.secondary,
-                textAlign = TextAlign.Center, modifier = Modifier.padding(top = 14.dp, start = 8.dp, end = 8.dp))
+                textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp, start = 8.dp, end = 8.dp))
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { other = true }, enabled = agreed) { Text("Other sign-in", fontWeight = FontWeight.SemiBold) }
                 TextButton(onClick = { M.startDemo() }) { Text("Look around the demo", fontWeight = FontWeight.SemiBold) }
             }
             Text("By signing in you agree to the team's Community Rules: nothing offensive, abusive or private about others. The Board removes anything that breaks them and can remove the person.",
-                style = T.caption, color = P.secondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp, start = 8.dp, end = 8.dp))
+                style = T.caption, color = P.secondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp, start = 8.dp, end = 8.dp))
             Row(Modifier.padding(bottom = 12.dp)) {
                 TextButton(onClick = { openInCustomTab(context, "${AppModel.SITE}/support#rules") }) { Text("Community Rules", style = T.foot) }
                 TextButton(onClick = { openInCustomTab(context, "${AppModel.SITE}/privacy") }) { Text("Privacy Policy", style = T.foot) }
@@ -127,7 +127,7 @@ private fun EmailSignInDialog(onDismiss: () -> Unit) {
         }
     }
     Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.clip(RoundedCornerShape(24.dp)).background(P.sheet).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.clip(RoundedCornerShape(24.dp)).background(P.sheet).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Other sign-in", style = T.title3)
             OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next))
@@ -163,7 +163,7 @@ fun OnboardingScreen() {
         }
     }
     AppBackground {
-        Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             LinearProgressIndicator(progress = { (step + 1) / 3f }, Modifier.fillMaxWidth().padding(top = 12.dp))
             Spacer(Modifier.weight(1f))
             AnimatedContent(step, label = "question") { s ->
@@ -188,12 +188,12 @@ fun OnboardingScreen() {
 
 @Composable
 private fun Question(title: String, why: String?, options: List<Pair<String, String>>, saving: Boolean, pick: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(title, style = T.largeTitle)
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(title, style = T.display)
         if (why != null) Text(why, style = T.body, color = P.secondary)
         options.forEach { (value, label) ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(enabled = !saving) { pick(value) }.glass(18.dp).padding(18.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(enabled = !saving) { pick(value) }.glass(16.dp).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(label, style = T.headline, modifier = Modifier.weight(1f))
@@ -210,7 +210,7 @@ fun PendingScreen() {
             Avatar(M.profile?.name ?: "", M.authPhoto, 96.dp)
             Text("Almost in, ${M.profile?.firstName ?: ""}", style = T.title)
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.padding(top = 7.dp).size(8.dp).clip(CircleShape).background(Brand.amber))
+                Box(Modifier.padding(top = 8.dp).size(8.dp).clip(CircleShape).background(Brand.amber))
                 Text(buildAnnotatedString {
                     append("A Board member needs to approve ")
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(M.authEmail) }
