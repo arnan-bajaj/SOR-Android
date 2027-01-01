@@ -71,7 +71,7 @@ fun MeetingsScreen() {
     AppBackground {
         Column(Modifier.fillMaxSize()) {
             HeroSurface(bottom = Space.s3) {
-                Row { HeroTitle("Meetings", Modifier.weight(1f), M.currentSeason.name, line); HelperButton() }
+                HeroTop("Meetings", M.currentSeason.name, line) { HelperButton() }
                 Segmented(listOf("calendar" to "Calendar", "signups" to "Signups", "attendance" to "Attendance", "agendas" to "Agendas"), page) { page = it }
             }
             when (page) {

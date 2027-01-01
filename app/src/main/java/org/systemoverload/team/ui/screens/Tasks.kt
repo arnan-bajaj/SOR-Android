@@ -46,7 +46,7 @@ fun TasksScreen() {
     val summary = if (open.isEmpty()) "Nothing on your list right now" else if (soon == 0) "Nothing of yours is due in the next 3 days" else "$soon of yours ${if (soon == 1) "is" else "are"} due in the next 3 days"
     HeroPage(hero = {
         HeroSurface {
-            Row { HeroTitle("Tasks", Modifier.weight(1f), M.currentSeason.name, summary); HelperButton() }
+            HeroTop("Tasks", M.currentSeason.name, summary) { HelperButton() }
         }
     }) {
             val mine = { nav.push(Screen.Board("mine")) }
@@ -269,8 +269,7 @@ fun NewTaskScreen(subteamId: String? = null, columnId: String? = null, onDone: (
     AppBackground {
         Column(Modifier.fillMaxSize()) {
             HeroSurface(bottom = Space.s1) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
-                    HeroTitle("New task", Modifier.weight(1f), M.currentSeason.name, on?.let { "For ${it.name}" } ?: "Pick a board")
+                HeroTop("New task", M.currentSeason.name, on?.let { "For ${it.name}" } ?: "Pick a board") {
                     FilledIconButton(onClick = onDone, colors = IconButtonDefaults.filledIconButtonColors(containerColor = P.text.copy(alpha = 0.12f), contentColor = P.text)) { Icon(Icons.Default.Close, "Cancel") }
                     Button(onClick = { save() }, enabled = canAdd, colors = ButtonDefaults.buttonColors(containerColor = P.text, contentColor = P.page,
                         disabledContainerColor = P.text.copy(alpha = 0.12f), disabledContentColor = P.text.copy(alpha = 0.4f))) {

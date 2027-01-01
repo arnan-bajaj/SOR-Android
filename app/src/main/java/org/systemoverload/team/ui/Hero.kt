@@ -85,6 +85,22 @@ fun Modifier.underClock(scroll: ScrollState, page: Color): Modifier {
     }
 }
 
+/**
+ * A hero's words with its buttons beside them. The eyebrow and the buttons sit exactly where Home has the date and its
+ * buttons, so nothing moves when you change tabs: Home centres the date and the greeting, 12 apart, on its avatar.
+ */
+@Composable
+fun HeroTop(title: String, eyebrow: String = "", detail: String = "", buttons: @Composable RowScope.() -> Unit) {
+    val avatar = if (P.metal) 50.dp else 44.dp // the metal ring adds 3 all round
+    val words = with(LocalDensity.current) { ((T.tiny.fontSize.toPx() + T.headline.fontSize.toPx()) * 0.711f).toDp() } + Space.tight // capitals, as in [optical]
+    val row = maxOf(avatar, words)
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
+        HeroTitle(title, Modifier.weight(1f).padding(top = (row - words) / 2), eyebrow, detail)
+        // Material's buttons ask for 48 to tap; they're centred on the row all the same
+        Row(Modifier.height(row).wrapContentHeight(unbounded = true), Arrangement.spacedBy(Space.s1), Alignment.CenterVertically, content = buttons)
+    }
+}
+
 /** An eyebrow, the page's one headline, and a line under it. */
 @Composable
 fun HeroTitle(title: String, modifier: Modifier = Modifier, eyebrow: String = "", detail: String = "") {
